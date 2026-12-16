@@ -1441,7 +1441,8 @@ export function VideoCore(props: VideoCoreProps) {
             return
         }
 
-        const error = `Video playback error occurred. (Code: ${(e.currentTarget.error && e.currentTarget.error.code) || "unknown"})`
+        const mediaError = e.currentTarget.error
+        const error = `Video playback error occurred. (Code: ${mediaError?.code || "unknown"}${mediaError?.message ? `, ${mediaError.message}` : ""})`
         onError?.(error)
         dispatchVideoErrorEvent(error)
     }

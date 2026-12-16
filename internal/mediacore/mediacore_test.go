@@ -1,9 +1,11 @@
 package mediacore
 
 import (
+	"errors"
 	"seanime/internal/api/anilist"
 	"seanime/internal/continuity"
 	"seanime/internal/database/models"
+	"seanime/internal/events"
 	"seanime/internal/library/anime"
 	"seanime/internal/platforms/platform"
 	"seanime/internal/player"
@@ -315,23 +317,34 @@ func TestCoordinatorPersistsContinuityOnPause(t *testing.T) {
 
 func newProgressTestCoordinator(t *testing.T) (*Coordinator, *mockBackend, *testmocks.FakePlatform) {
 	t.Helper()
+	coordinator, backend, fakePlatform, _ := newProgressTestCoordinatorWithPlatform(t, newProgressTestPlatformBuilder())
+	return coordinator, backend, fakePlatform
+}
 
-	backend := newMockBackend(player.TargetVideoCore)
-
-	fakePlatform := testmocks.NewFakePlatformBuilder().
+func newProgressTestPlatformBuilder() *testmocks.FakePlatformBuilder {
+	return testmocks.NewFakePlatformBuilder().
 		WithAnimeCollection(&anilist.AnimeCollection{
 			MediaListCollection: &anilist.AnimeCollection_MediaListCollection{
 				Lists: []*anilist.AnimeCollection_MediaListCollection_Lists{},
 			},
-		}).
-		Build()
+		})
+}
+
+func newProgressTestCoordinatorWithPlatform(t *testing.T, builder *testmocks.FakePlatformBuilder) (*Coordinator, *mockBackend, *testmocks.FakePlatform, *events.MockWSEventManager) {
+	t.Helper()
+
+	backend := newMockBackend(player.TargetVideoCore)
+	fakePlatform := builder.Build()
+	logger := testutil.NewTestEnv(t).Logger()
+	wsEventManager := events.NewMockWSEventManager(logger)
 
 	var platformImpl platform.Platform = fakePlatform
 
 	coordinator := NewCoordinator(NewCoordinatorOptions{
-		Logger:       testutil.NewTestEnv(t).Logger(),
-		PlatformRef:  util.NewRef(platformImpl),
-		IsOfflineRef: util.NewRef(false),
+		Logger:         logger,
+		WSEventManager: wsEventManager,
+		PlatformRef:    util.NewRef(platformImpl),
+		IsOfflineRef:   util.NewRef(false),
 		Backends: map[player.Target]Backend{
 			player.TargetVideoCore: backend,
 		},
@@ -343,7 +356,7 @@ func newProgressTestCoordinator(t *testing.T) (*Coordinator, *mockBackend, *test
 	})
 	coordinator.SetupSharedEffects()
 
-	return coordinator, backend, fakePlatform
+	return coordinator, backend, fakePlatform, wsEventManager
 }
 
 func webPlayerSession(playbackID string) player.SessionKey {
@@ -462,4 +475,43 @@ func TestCoordinatorDoesNotUpdateProgressWhenDisabled(t *testing.T) {
 	require.Never(t, func() bool {
 		return len(fakePlatform.UpdateEntryProgressCalls()) > 0
 	}, 300*time.Millisecond, 10*time.Millisecond)
+}
+
+func requireProgressUpdatedEvent(t *testing.T, wsEventManager *events.MockWSEventManager) ProgressUpdatedPayload {
+	t.Helper()
+
+	var payload ProgressUpdatedPayload
+	require.Eventually(t, func() bool {
+		for _, event := range wsEventManager.Events() {
+			if event.Type == events.MediacoreProgressUpdated {
+				payload = event.Payload.(ProgressUpdatedPayload)
+				return true
+			}
+		}
+		return false
+	}, time.Second, 10*time.Millisecond, "expected a %s event", events.MediacoreProgressUpdated)
+	return payload
+}
+
+// The web player has no other way to show that the episode was counted.
+func TestCoordinatorNotifiesClientWhenProgressUpdated(t *testing.T) {
+	_, backend, _, wsEventManager := newProgressTestCoordinatorWithPlatform(t, newProgressTestPlatformBuilder())
+
+	backend.eventsCh <- webPlayerLoadedEvent("/library/episode-13.mkv", 13)
+	backend.eventsCh <- webPlayerCompletedEvent("/library/episode-13.mkv")
+
+	payload := requireProgressUpdatedEvent(t, wsEventManager)
+	require.Equal(t, ProgressUpdatedPayload{MediaID: 1234, Progress: 13}, payload)
+}
+
+func TestCoordinatorNotifiesClientWhenProgressUpdateFails(t *testing.T) {
+	_, backend, _, wsEventManager := newProgressTestCoordinatorWithPlatform(t,
+		newProgressTestPlatformBuilder().WithUpdateEntryProgressError(errors.New("anilist is unreachable")))
+
+	backend.eventsCh <- webPlayerLoadedEvent("/library/episode-13.mkv", 13)
+	backend.eventsCh <- webPlayerCompletedEvent("/library/episode-13.mkv")
+
+	payload := requireProgressUpdatedEvent(t, wsEventManager)
+	require.Equal(t, 13, payload.Progress)
+	require.Contains(t, payload.Error, "anilist is unreachable")
 }

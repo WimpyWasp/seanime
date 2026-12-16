@@ -2127,6 +2127,87 @@
     }
   },
   {
+    "name": "HandleReportClientError",
+    "trimmedName": "ReportClientError",
+    "comments": [
+      "HandleReportClientError",
+      "",
+      "\t@summary writes an error that happened in a client to the server log.",
+      "\t@desc Client errors show in the server log with the prefix \"client\", next to the server errors.",
+      "\t@desc Returns false when the error was dropped because the client sends too many errors.",
+      "\t@route /api/v1/client-errors [POST]",
+      "\t@returns bool",
+      ""
+    ],
+    "filepath": "internal/handlers/client_error.go",
+    "filename": "client_error.go",
+    "api": {
+      "summary": "writes an error that happened in a client to the server log.",
+      "descriptions": [
+        "Client errors show in the server log with the prefix \"client\", next to the server errors.",
+        "Returns false when the error was dropped because the client sends too many errors."
+      ],
+      "endpoint": "/api/v1/client-errors",
+      "methods": [
+        "POST"
+      ],
+      "params": [],
+      "bodyFields": [
+        {
+          "name": "Source",
+          "jsonName": "source",
+          "goType": "string",
+          "usedStructType": "",
+          "typescriptType": "string",
+          "required": true,
+          "descriptions": [
+            "Where the error happened, e.g. \"mediastream-player\" or \"window\"",
+            "",
+            "Where the error happened, e.g. \"mediastream-player\" or \"window\""
+          ]
+        },
+        {
+          "name": "Message",
+          "jsonName": "message",
+          "goType": "string",
+          "usedStructType": "",
+          "typescriptType": "string",
+          "required": true,
+          "descriptions": []
+        },
+        {
+          "name": "Detail",
+          "jsonName": "detail",
+          "goType": "string",
+          "usedStructType": "",
+          "typescriptType": "string",
+          "required": true,
+          "descriptions": [
+            "Optional details, e.g. a stack trace or the error data of the player",
+            "",
+            "Optional details, e.g. a stack trace or the error data of the player"
+          ]
+        },
+        {
+          "name": "Url",
+          "jsonName": "url",
+          "goType": "string",
+          "usedStructType": "",
+          "typescriptType": "string",
+          "required": true,
+          "descriptions": [
+            "The page the client was on",
+            "",
+            "The page the client was on"
+          ]
+        }
+      ],
+      "returns": "bool",
+      "returnGoType": "bool",
+      "returnTypescriptType": "boolean"
+    }
+  },
+  {
     "name": "HandleUpdateContinuityWatchHistoryItem",
     "trimmedName": "UpdateContinuityWatchHistoryItem",
     "comments": [

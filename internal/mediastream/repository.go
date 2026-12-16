@@ -59,7 +59,7 @@ func NewRepository(opts *NewRepositoryOptions) *Repository {
 			case *player.TerminatedEvent:
 				if ret.TranscoderIsInitialized() {
 					opts.Logger.Debug().Str("clientId", e.Session.ClientID).Msg("mediastream: Received TerminatedEvent, killing transcoder")
-					ret.ShutdownTranscodeStream(e.Session.ClientID)
+					ret.shutdownTranscodeStream(e.Session.ClientID, e.Session.PlaybackID)
 				}
 			}
 			return true

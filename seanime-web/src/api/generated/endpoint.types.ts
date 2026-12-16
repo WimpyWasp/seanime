@@ -474,6 +474,39 @@ export type DeleteAutoDownloaderItem_Variables = {
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// client_error
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+/**
+ * - Filepath: internal/handlers/client_error.go
+ * - Filename: client_error.go
+ * - Endpoint: /api/v1/client-errors
+ * @description
+ * Route writes an error that happened in a client to the server log.
+ */
+export type ReportClientError_Variables = {
+    /**
+     *  Where the error happened, e.g. "mediastream-player" or "window"
+     *
+     *  Where the error happened, e.g. "mediastream-player" or "window"
+     */
+    source: string
+    message: string
+    /**
+     *  Optional details, e.g. a stack trace or the error data of the player
+     *
+     *  Optional details, e.g. a stack trace or the error data of the player
+     */
+    detail: string
+    /**
+     *  The page the client was on
+     *
+     *  The page the client was on
+     */
+    url: string
+}
+
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // continuity
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 

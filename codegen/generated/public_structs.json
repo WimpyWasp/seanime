@@ -64584,6 +64584,17 @@
         "comments": []
       },
       {
+        "name": "wsEventManager",
+        "jsonName": "wsEventManager",
+        "goType": "events.WSEventManagerInterface",
+        "typescriptType": "Events_WSEventManagerInterface",
+        "usedTypescriptType": "Events_WSEventManagerInterface",
+        "usedStructName": "events.WSEventManagerInterface",
+        "required": false,
+        "public": false,
+        "comments": []
+      },
+      {
         "name": "backends",
         "jsonName": "backends",
         "goType": "map[player.Target]Backend",
@@ -64861,6 +64872,17 @@
         "comments": []
       },
       {
+        "name": "WSEventManager",
+        "jsonName": "WSEventManager",
+        "goType": "events.WSEventManagerInterface",
+        "typescriptType": "Events_WSEventManagerInterface",
+        "usedTypescriptType": "Events_WSEventManagerInterface",
+        "usedStructName": "events.WSEventManagerInterface",
+        "required": false,
+        "public": true,
+        "comments": []
+      },
+      {
         "name": "Backends",
         "jsonName": "Backends",
         "goType": "map[player.Target]Backend",
@@ -64873,6 +64895,45 @@
       }
     ],
     "comments": []
+  },
+  {
+    "filepath": "../internal/mediacore/mediacore.go",
+    "filename": "mediacore.go",
+    "name": "ProgressUpdatedPayload",
+    "formattedName": "ProgressUpdatedPayload",
+    "package": "mediacore",
+    "fields": [
+      {
+        "name": "MediaID",
+        "jsonName": "mediaId",
+        "goType": "int",
+        "typescriptType": "number",
+        "required": true,
+        "public": true,
+        "comments": []
+      },
+      {
+        "name": "Progress",
+        "jsonName": "progress",
+        "goType": "int",
+        "typescriptType": "number",
+        "required": true,
+        "public": true,
+        "comments": []
+      },
+      {
+        "name": "Error",
+        "jsonName": "error",
+        "goType": "string",
+        "typescriptType": "string",
+        "required": false,
+        "public": true,
+        "comments": []
+      }
+    ],
+    "comments": [
+      " ProgressUpdatedPayload is sent with events.MediacoreProgressUpdated."
+    ]
   },
   {
     "filepath": "../internal/mediaplayers/iina/iina.go",

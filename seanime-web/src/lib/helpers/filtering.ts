@@ -566,12 +566,18 @@ export function sortContinueWatchingEntries(
             .reverse()
 
 
-    // Sort by last watched
+    // Sort by last watched.
+    // The local watch history only knows what was played in Seanime and keeps few items,
+    // the AniList update time also covers progress set elsewhere. The latest of both is used.
+    const lastWatchedAt = (n: Anime_Episode) => {
+        const historyTime = Date.parse(watchHistory?.[n.baseAnime?.id!]?.timeUpdated ?? "") || 0
+        const listUpdatedAt = (libraryEntries?.find(e => e.media?.id === n.baseAnime?.id)?.listData?.updatedAt ?? 0) * 1000
+        return Math.max(historyTime, listUpdatedAt)
+    }
     if (sorting === "LAST_WATCHED")
-        arr = sortBy(arr, n => watchHistory?.[n.baseAnime?.id!]?.timeUpdated || new Date(9999, 1, 1).toISOString())
+        arr = sortBy(arr, n => lastWatchedAt(n) || Number.MAX_SAFE_INTEGER)
     if (sorting === "LAST_WATCHED_DESC")
-        arr = sortBy(arr, n => watchHistory?.[n.baseAnime?.id!]?.timeUpdated || new Date(1000, 1, 1).toISOString())
-            .reverse()
+        arr = sortBy(arr, n => lastWatchedAt(n)).reverse()
 
     return arr
 }

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"seanime/internal/events"
 	"seanime/internal/mediastream/cassette"
+	"seanime/internal/util"
 	"strconv"
 	"strings"
 
@@ -149,6 +150,15 @@ func (r *Repository) ServeEchoTranscodeStream(c echo.Context, clientId string) e
 // ShutdownTranscodeStream It should be called when unmounting the player (playback is no longer needed).
 // This will also send an events.MediastreamShutdownStream event.
 func (r *Repository) ShutdownTranscodeStream(clientId string) {
+	r.shutdownTranscodeStream(clientId, "")
+}
+
+// shutdownTranscodeStream skips the shutdown when playbackId names a file other than the current media.
+//
+// Switching episodes unmounts the previous player while the next episode is requested. The request holds reqMu until
+// the media container is ready, so the termination of the previous player can run after the next episode is set up.
+// Without this check, it would kill the stream of the next episode.
+func (r *Repository) shutdownTranscodeStream(clientId string, playbackId string) {
 	r.reqMu.Lock()
 	defer r.reqMu.Unlock()
 
@@ -157,6 +167,12 @@ func (r *Repository) ShutdownTranscodeStream(clientId string) {
 	}
 
 	if !r.TranscoderIsInitialized() {
+		return
+	}
+
+	if terminationTargetsOtherMedia(playbackId, r.playbackManager.currentMediaContainer) {
+		r.logger.Debug().Str("client_id", clientId).Str("playbackId", playbackId).
+			Msg("mediastream: Ignoring termination of replaced playback")
 		return
 	}
 
@@ -178,4 +194,17 @@ func (r *Repository) ShutdownTranscodeStream(clientId string) {
 
 	// Send event
 	r.wsEventManager.SendEvent(events.MediastreamShutdownStream, nil)
+}
+
+// terminationTargetsOtherMedia reports whether a terminated player played a file other than the current media.
+// An empty playback ID is not conclusive, so it returns false.
+func terminationTargetsOtherMedia(playbackId string, current mo.Option[*MediaContainer]) bool {
+	if playbackId == "" {
+		return false
+	}
+	container, ok := current.Get()
+	if !ok || container == nil {
+		return false
+	}
+	return util.NormalizePath(util.ResolvePhysicalPath(playbackId)) != util.NormalizePath(container.Filepath)
 }

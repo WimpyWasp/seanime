@@ -11,6 +11,7 @@ import { ErrorBoundary, FallbackProps } from "react-error-boundary"
 import { LuffyError } from "./components/shared/luffy-error"
 import { Button } from "./components/ui/button"
 import { setupDenshiScrollRestoration } from "./lib/router/denshi-scroll-restoration"
+import { describeClientError, installGlobalClientErrorReporting, reportClientError } from "./lib/server/client-error-reporter"
 import { getDenshiViewTransition } from "./lib/router/view-transitions"
 import { routeTree } from "./routeTree.gen"
 import "@fontsource-variable/inter/index.css"
@@ -150,12 +151,21 @@ function RootErrorFallback({ error, resetErrorBoundary }: FallbackProps) {
 //     script.crossOrigin = "anonymous"
 //     document.head.appendChild(script)
 // }
+installGlobalClientErrorReporting()
+
+function reportRendererError(source: string, error: unknown, componentStack?: string | null) {
+    const { message, detail } = describeClientError(error)
+    reportClientError(source, message, [detail, componentStack ?? ""].filter(Boolean).join("\n"))
+}
+
 ReactDOM.createRoot(document.getElementById("root")!, {
     onUncaughtError: (error, errorInfo) => {
         console.error("[Root] Uncaught renderer error", error, errorInfo)
+        reportRendererError("react-uncaught", error, errorInfo.componentStack)
     },
     onCaughtError: (error, errorInfo) => {
         console.error("[Root] Caught renderer error", error, errorInfo)
+        reportRendererError("react-caught", error, errorInfo.componentStack)
     },
 }).render(
     <ErrorBoundary FallbackComponent={RootErrorFallback}>

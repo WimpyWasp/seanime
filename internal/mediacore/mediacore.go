@@ -7,6 +7,7 @@ import (
 	"seanime/internal/continuity"
 	"seanime/internal/database/models"
 	discordrpc_presence "seanime/internal/discordrpc/presence"
+	"seanime/internal/events"
 	"seanime/internal/platforms/platform"
 	"seanime/internal/player"
 	"seanime/internal/util"
@@ -27,6 +28,7 @@ type Coordinator struct {
 	platformRef                *util.Ref[platform.Platform]
 	refreshAnimeCollectionFunc func()
 	isOfflineRef               *util.Ref[bool]
+	wsEventManager             events.WSEventManagerInterface
 
 	backends map[player.Target]Backend
 
@@ -65,7 +67,16 @@ type NewCoordinatorOptions struct {
 	PlatformRef                *util.Ref[platform.Platform]
 	RefreshAnimeCollectionFunc func()
 	IsOfflineRef               *util.Ref[bool]
-	Backends                   map[player.Target]Backend
+	// WSEventManager is optional. It tells the client the result of automatic progress updates.
+	WSEventManager events.WSEventManagerInterface
+	Backends       map[player.Target]Backend
+}
+
+// ProgressUpdatedPayload is sent with events.MediacoreProgressUpdated.
+type ProgressUpdatedPayload struct {
+	MediaID  int    `json:"mediaId"`
+	Progress int    `json:"progress"`
+	Error    string `json:"error,omitempty"`
 }
 
 func NewCoordinator(opts NewCoordinatorOptions) *Coordinator {
@@ -77,6 +88,7 @@ func NewCoordinator(opts NewCoordinatorOptions) *Coordinator {
 		platformRef:                opts.PlatformRef,
 		refreshAnimeCollectionFunc: opts.RefreshAnimeCollectionFunc,
 		isOfflineRef:               opts.IsOfflineRef,
+		wsEventManager:             opts.WSEventManager,
 		backends:                   opts.Backends,
 		subscribers:                result.NewMap[string, *Subscriber](),
 		eventBus:                   make(chan player.Event, 100),
@@ -552,6 +564,23 @@ func (c *Coordinator) updateProgressOnCompletion(state player.PlaybackState) {
 	} else if err != nil {
 		c.logger.Error().Err(err).Msgf("mediacore: Failed to update progress for media %d", mediaID)
 	}
+
+	payload := ProgressUpdatedPayload{MediaID: mediaID, Progress: progress}
+	if err != nil {
+		payload.Error = err.Error()
+	}
+	c.notifyClient(state.ClientID, events.MediacoreProgressUpdated, payload)
+}
+
+func (c *Coordinator) notifyClient(clientID string, eventType string, payload interface{}) {
+	if c.wsEventManager == nil {
+		return
+	}
+	if clientID != "" {
+		c.wsEventManager.SendEventTo(clientID, eventType, payload)
+		return
+	}
+	c.wsEventManager.SendEvent(eventType, payload)
 }
 
 func playbackStatusFromEvent(base player.BaseEvent, currentTime, duration float64, paused bool) *player.PlaybackStatus {

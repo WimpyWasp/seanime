@@ -497,6 +497,19 @@ export const API_ENDPOINTS = {
             endpoint: "/api/v1/auto-downloader/item",
         },
     },
+    CLIENT_ERROR: {
+        /**
+         *  @description
+         *  Route writes an error that happened in a client to the server log.
+         *  Client errors show in the server log with the prefix "client", next to the server errors.
+         *  Returns false when the error was dropped because the client sends too many errors.
+         */
+        ReportClientError: {
+            key: "CLIENT-ERROR-report-client-error",
+            methods: ["POST"],
+            endpoint: "/api/v1/client-errors",
+        },
+    },
     CONTINUITY: {
         /**
          *  @description

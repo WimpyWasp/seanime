@@ -250,7 +250,8 @@ func (a *App) initModulesOnce() {
 		RefreshAnimeCollectionFunc: func() {
 			_, _ = a.RefreshAnimeCollection()
 		},
-		IsOfflineRef: a.IsOfflineRef(),
+		IsOfflineRef:   a.IsOfflineRef(),
+		WSEventManager: a.WSEventManager,
 		Backends: map[player.Target]mediacore.Backend{
 			player.TargetVideoCore: vcAdapter,
 			player.TargetMpvCore:   mcAdapter,

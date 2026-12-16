@@ -215,6 +215,7 @@ const (
 	RemoveFillerDataEndpoint                           = "METADATA-remove-filler-data"
 	RemoveMangaMappingEndpoint                         = "MANGA-remove-manga-mapping"
 	RemoveOnlinestreamMappingEndpoint                  = "ONLINESTREAM-remove-onlinestream-mapping"
+	ReportClientErrorEndpoint                          = "CLIENT-ERROR-report-client-error"
 	RequestMediastreamMediaContainerEndpoint           = "MEDIASTREAM-request-mediastream-media-container"
 	ResetErroredChapterDownloadQueueEndpoint           = "MANGA-DOWNLOAD-reset-errored-chapter-download-queue"
 	RunAutoDownloaderEndpoint                          = "AUTO-DOWNLOADER-run-auto-downloader"

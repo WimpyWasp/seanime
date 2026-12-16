@@ -20,6 +20,7 @@ import { useAnimeLibraryCollectionLoader } from "@/app/(main)/_hooks/anime-libra
 import { useMangaCollectionLoader } from "@/app/(main)/_hooks/manga-collection-loader"
 import { useMissingEpisodesLoader } from "@/app/(main)/_hooks/missing-episodes-loader"
 import { useAnimeCollectionListener } from "@/app/(main)/_listeners/anilist-collection.listeners"
+import { useMediacoreProgressListener } from "@/app/(main)/_listeners/mediacore-progress.listeners"
 import { useAuthEventListeners } from "@/app/(main)/_listeners/auth.listeners.ts"
 import { useAutoDownloaderItemListener } from "@/app/(main)/_listeners/autodownloader.listeners"
 import { useExtensionListener } from "@/app/(main)/_listeners/extensions.listeners"
@@ -118,6 +119,7 @@ function Loader() {
      */
     useAutoDownloaderItemListener()
     useAnimeCollectionListener()
+    useMediacoreProgressListener()
     useMiscEventListeners()
     useExtensionListener()
     useMangaListener()

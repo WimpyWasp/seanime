@@ -30,8 +30,10 @@ import { Modal } from "@/components/ui/modal"
 import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
 import { logger, useLatestFunction } from "@/lib/helpers/debug"
+import { describeClientError, reportClientError } from "@/lib/server/client-error-reporter"
 import { usePathname, useRouter, useSearchParams } from "@/lib/navigation"
 import { WSEvents } from "@/lib/server/ws-events"
+import { ErrorData } from "hls.js"
 import { useAtom, useAtomValue } from "jotai"
 import { atomWithStorage } from "jotai/utils"
 import uniq from "lodash/uniq"
@@ -104,6 +106,8 @@ function MediastreamPage() {
     const [url, setUrl] = React.useState<string | null>(null)
     const [urlFilePath, setUrlFilePath] = React.useState<string | undefined>(undefined)
     const [playbackError, setPlaybackError] = React.useState<string | null>(null)
+    // Incremented by a retry, the refetched media container can be equal to the previous one and would not trigger the effect
+    const [retryCount, setRetryCount] = React.useState(0)
 
     // HMAC tokens for browser-fetched media URLs
     const [subsToken, setSubsToken] = React.useState("")
@@ -131,6 +135,7 @@ function MediastreamPage() {
     const {
         data: mediaContainer,
         isError: isMediaContainerError,
+        error: mediaContainerError,
         isPending: isMediaContainerPending,
         refetch: refetchMediaContainer,
     } = useRequestMediastreamMediaContainer({
@@ -157,6 +162,8 @@ function MediastreamPage() {
     // Selecting an episode changes the file path before the new container is requested, ignore the url
     // until then so the player does not load the previous episode.
     const activeUrl = (!!url && urlFilePath === filePath) ? url : null
+    const activeUrlRef = React.useRef(activeUrl)
+    activeUrlRef.current = activeUrl
 
     // process media container
     React.useEffect(() => {
@@ -210,19 +217,28 @@ function MediastreamPage() {
             changeUrl(null)
         }
 
-    }, [mediaContainer, isMediaContainerPending, mediastreamSettings, isCodecSupported, directToken])
+    }, [mediaContainer, isMediaContainerPending, mediastreamSettings, isCodecSupported, directToken, retryCount])
 
 
     // handle fatal errors
-    const onFatalError = React.useCallback((error: any) => {
+    const onFatalError = React.useCallback((error: string | ErrorData) => {
         log.error("Fatal error", error)
+        const message = describePlayerError(error)
+        reportClientError("mediastream-player", message, typeof error === "string" ? "" : describeClientError(error).detail)
         if (mediaContainer?.streamType === "transcode") {
             shutdownTranscode()
         }
-        setPlaybackError("Playback error triggered. Please try again or switch stream type.")
         changeUrl(null) // reset url
+        setPlaybackError(`Browser player error: ${message}`)
         toast.error("Playback error occurred")
     }, [mediaContainer?.streamType])
+
+    const retryPlayback = () => {
+        // The url can be the same after a retry, forget it so the player loads it again
+        prevUrlRef.current = undefined
+        setPlaybackError(null)
+        refetchMediaContainer().finally(() => setRetryCount(c => c + 1))
+    }
 
 
     // listen for shutdown stream event
@@ -231,7 +247,11 @@ function MediastreamPage() {
         onMessage: msg => {
             if (msg) toast.error(msg)
             log.warning("Shutdown stream event received")
+            // Switching episodes stops the stream of the previous episode, that is expected
+            const wasPlaying = !!activeUrlRef.current
             changeUrl(null)
+            // Without this, the player keeps showing the loading state for a stream that no longer exists
+            if (wasPlaying) setPlaybackError(`The server stopped the stream${msg ? `: ${msg}` : "."} It can be stopped when another stream starts.`)
         },
     })
 
@@ -345,10 +365,10 @@ function MediastreamPage() {
                             {isMediaContainerError || playbackError ? (
                                 <div className="flex flex-col items-center justify-center h-full w-full">
                                     <LuffyError title="Playback Error">
-                                        {playbackError || "Could not load media container."}
+                                        {playbackError || `Server could not prepare the stream: ${mediaContainerError?.response?.data?.error || mediaContainerError?.message || "unknown error"}`}
                                     </LuffyError>
                                     <button
-                                        onClick={() => refetchMediaContainer()}
+                                        onClick={retryPlayback}
                                         className="mt-4 px-4 py-2 bg-gray-800 text-white rounded hover:bg-gray-700"
                                     >
                                         Retry
@@ -446,6 +466,15 @@ function MediastreamPage() {
             />
         </>
     )
+}
+
+function describePlayerError(error: string | ErrorData): string {
+    if (typeof error === "string") return error
+    const parts = [`${error.type}: ${error.details}`]
+    if (error.response?.code) parts.push(`HTTP ${error.response.code}`)
+    if (error.error?.message) parts.push(error.error.message)
+    if (error.reason) parts.push(error.reason)
+    return parts.join(", ")
 }
 
 type MediastreamPlaybackInfoProps = {
