@@ -2,14 +2,25 @@ import { useServerMutation, useServerQuery } from "@/api/client/requests"
 import {
     AnimeEntryBulkAction_Variables,
     AnimeEntryManualMatch_Variables,
+    DeleteAnimeEntryFolderPin_Variables,
     FetchAnimeEntrySuggestions_Variables,
     OpenAnimeEntryInExplorer_Variables,
+    SetAnimeEntryFolderPin_Variables,
     ToggleAnimeEntrySilenceStatus_Variables,
     UpdateAnimeEntryProgress_Variables,
     UpdateAnimeEntryRepeat_Variables,
 } from "@/api/generated/endpoint.types"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { AL_BaseAnime, Anime_Entry, Anime_LocalFile, Anime_MissingEpisodes, Anime_UpcomingEpisodes, Nullish } from "@/api/generated/types"
+import {
+    AL_BaseAnime,
+    Anime_Entry,
+    Anime_LocalFile,
+    Anime_MissingEpisodes,
+    Anime_UpcomingEpisodes,
+    AnimeFolderPinResult,
+    Models_AnimeFolderPin,
+    Nullish,
+} from "@/api/generated/types"
 import { getEntryPreloadStaleTime } from "@/lib/entry-preloader"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
@@ -160,5 +171,51 @@ export function useGetUpcomingEpisodes() {
         method: API_ENDPOINTS.ANIME_ENTRIES.GetUpcomingEpisodes.methods[0],
         queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetUpcomingEpisodes.key],
         enabled: true,
+    })
+}
+
+export function useGetAnimeEntryFolderPin(id: Nullish<number>) {
+    return useServerQuery<Nullish<Models_AnimeFolderPin>>({
+        endpoint: API_ENDPOINTS.ANIME_FOLDER_PIN.GetAnimeEntryFolderPin.endpoint.replace("{id}", String(id)),
+        method: API_ENDPOINTS.ANIME_FOLDER_PIN.GetAnimeEntryFolderPin.methods[0],
+        queryKey: [API_ENDPOINTS.ANIME_FOLDER_PIN.GetAnimeEntryFolderPin.key, String(id)],
+        enabled: !!id,
+    })
+}
+
+function useInvalidateFolderPinQueries() {
+    const queryClient = useQueryClient()
+
+    return async () => {
+        await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_FOLDER_PIN.GetAnimeEntryFolderPin.key] })
+        await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key] })
+        await queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key] })
+        queryClient.invalidateQueries({ queryKey: [API_ENDPOINTS.LIBRARY_EXPLORER.GetLibraryExplorerFileTree.key] })
+    }
+}
+
+export function useSetAnimeEntryFolderPin() {
+    const invalidate = useInvalidateFolderPinQueries()
+
+    return useServerMutation<AnimeFolderPinResult, SetAnimeEntryFolderPin_Variables>({
+        endpoint: API_ENDPOINTS.ANIME_FOLDER_PIN.SetAnimeEntryFolderPin.endpoint,
+        method: API_ENDPOINTS.ANIME_FOLDER_PIN.SetAnimeEntryFolderPin.methods[0],
+        mutationKey: [API_ENDPOINTS.ANIME_FOLDER_PIN.SetAnimeEntryFolderPin.key],
+        onSuccess: async result => {
+            if (result?.applied) await invalidate()
+        },
+    })
+}
+
+export function useDeleteAnimeEntryFolderPin() {
+    const invalidate = useInvalidateFolderPinQueries()
+
+    return useServerMutation<boolean, DeleteAnimeEntryFolderPin_Variables>({
+        endpoint: API_ENDPOINTS.ANIME_FOLDER_PIN.DeleteAnimeEntryFolderPin.endpoint,
+        method: API_ENDPOINTS.ANIME_FOLDER_PIN.DeleteAnimeEntryFolderPin.methods[0],
+        mutationKey: [API_ENDPOINTS.ANIME_FOLDER_PIN.DeleteAnimeEntryFolderPin.key],
+        onSuccess: async () => {
+            await invalidate()
+        },
     })
 }

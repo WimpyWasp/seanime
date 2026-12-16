@@ -9,6 +9,7 @@ import (
 	"runtime/debug"
 	"seanime/internal/api/anilist"
 	"seanime/internal/api/metadata_provider"
+	"seanime/internal/database/models"
 	"seanime/internal/events"
 	"seanime/internal/hook"
 	"seanime/internal/library/anime"
@@ -52,6 +53,8 @@ type Scanner struct {
 	ConfigAsString       string
 	// Optional, used to add custom sources
 	AnimeCollection *anilist.AnimeCollection
+	// Optional, folders whose files always belong to a specific media
+	FolderPins []*models.AnimeFolderPin
 }
 
 // Scan will scan the directory and return a list of anime.LocalFile.
@@ -133,6 +136,9 @@ func (scn *Scanner) Scan(ctx context.Context) (lfs []*anime.LocalFile, err error
 	// +---------------------+
 
 	libraryPaths := append([]string{scn.DirPath}, scn.OtherDirPaths...)
+	// Pinned folders outside the library are walked like additional library paths
+	libraryPaths = append(libraryPaths, FolderPinRootsOutside(libraryPaths, scn.FolderPins)...)
+	folderPins := newFolderPinIndex(scn.FolderPins)
 	// Sort library paths by length, so that longer paths are checked first
 	sortedLibraryPaths := make([]string, len(libraryPaths))
 	copy(sortedLibraryPaths, libraryPaths)
@@ -215,6 +221,13 @@ func (scn *Scanner) Scan(ctx context.Context) (lfs []*anime.LocalFile, err error
 			} else if scn.SkipIgnoredFiles && lf.IsIgnored() {
 				skippedLfs[lf.GetNormalizedPath()] = lf
 			}
+		}
+	}
+
+	// A pin overrides a lock on another media, so these files have to be scanned again
+	for normalizedPath, lf := range skippedLfs {
+		if mediaId := folderPins.mediaIdFor(lf.Path); mediaId != 0 && lf.MediaId != mediaId && !lf.IsIgnored() {
+			delete(skippedLfs, normalizedPath)
 		}
 	}
 
@@ -380,30 +393,35 @@ func (scn *Scanner) Scan(ctx context.Context) (lfs []*anime.LocalFile, err error
 	// |      Matcher        |
 	// +---------------------+
 
-	// Create a new matcher
-	matcher := &Matcher{
-		LocalFiles:        localFiles,
-		MediaContainer:    mc,
-		Logger:            scn.Logger,
-		ScanLogger:        scn.ScanLogger,
-		ScanSummaryLogger: scn.ScanSummaryLogger,
-		Algorithm:         scn.MatchingAlgorithm,
-		Threshold:         scn.MatchingThreshold,
-		UseLegacyMatching: scn.UseLegacyMatching,
-		Config:            scn.Config,
-	}
+	// Files in pinned folders skip the matcher, their media is already known
+	unpinnedLfs, pinnedLfs := assignFolderPins(localFiles, folderPins)
 
 	scn.WSEventManager.SendEvent(events.EventScanProgress, 60)
 
-	err = matcher.MatchLocalFilesWithMedia()
-	if err != nil {
-		// If the matcher received no local files, return an error
-		if errors.Is(err, ErrNoLocalFiles) {
-			scn.Logger.Debug().Msg("scanner: Scan completed")
-			scn.WSEventManager.SendEvent(events.EventScanProgress, 100)
-			scn.WSEventManager.SendEvent(events.EventScanStatus, "Scan completed")
+	if len(unpinnedLfs) > 0 {
+		// Create a new matcher
+		matcher := &Matcher{
+			LocalFiles:        unpinnedLfs,
+			MediaContainer:    mc,
+			Logger:            scn.Logger,
+			ScanLogger:        scn.ScanLogger,
+			ScanSummaryLogger: scn.ScanSummaryLogger,
+			Algorithm:         scn.MatchingAlgorithm,
+			Threshold:         scn.MatchingThreshold,
+			UseLegacyMatching: scn.UseLegacyMatching,
+			Config:            scn.Config,
 		}
-		return nil, err
+
+		err = matcher.MatchLocalFilesWithMedia()
+		if err != nil {
+			// If the matcher received no local files, return an error
+			if errors.Is(err, ErrNoLocalFiles) {
+				scn.Logger.Debug().Msg("scanner: Scan completed")
+				scn.WSEventManager.SendEvent(events.EventScanProgress, 100)
+				scn.WSEventManager.SendEvent(events.EventScanStatus, "Scan completed")
+			}
+			return nil, err
+		}
 	}
 
 	scn.WSEventManager.SendEvent(events.EventScanProgress, 70)
@@ -416,7 +434,7 @@ func (scn *Scanner) Scan(ctx context.Context) (lfs []*anime.LocalFile, err error
 	// Create a new hydrator
 	hydrator := &FileHydrator{
 		AllMedia:            mc.NormalizedMedia,
-		LocalFiles:          localFiles,
+		LocalFiles:          unpinnedLfs,
 		MetadataProviderRef: scn.MetadataProviderRef,
 		PlatformRef:         scn.PlatformRef,
 		CompleteAnimeCache:  completeAnimeCache,
@@ -427,6 +445,8 @@ func (scn *Scanner) Scan(ctx context.Context) (lfs []*anime.LocalFile, err error
 		Config:              scn.Config,
 	}
 	hydrator.HydrateMetadata()
+
+	summaryMedia := append(mc.NormalizedMedia, scn.hydrateFolderPinnedFiles(ctx, pinnedLfs, mc.NormalizedMedia, completeAnimeCache, anilistRateLimiter)...)
 
 	scn.WSEventManager.SendEvent(events.EventScanProgress, 80)
 
@@ -448,7 +468,7 @@ func (scn *Scanner) Scan(ctx context.Context) (lfs []*anime.LocalFile, err error
 	scn.WSEventManager.SendEvent(events.EventScanStatus, "Verifying file integrity...")
 
 	// Hydrate the summary logger before merging files
-	scn.ScanSummaryLogger.HydrateData(localFiles, mc.NormalizedMedia, mf.AnimeCollectionWithRelations)
+	scn.ScanSummaryLogger.HydrateData(localFiles, summaryMedia, mf.AnimeCollectionWithRelations)
 
 	// +---------------------+
 	// |    Merge files      |

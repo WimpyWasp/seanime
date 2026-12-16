@@ -42,6 +42,27 @@ func (a *App) UpdateLibrarySize(refreshAC bool) {
 	}
 }
 
+// libraryWatcherPaths returns the library paths and the pinned folders outside them.
+func (a *App) libraryWatcherPaths(libraryPaths []string) []string {
+	pins, err := a.Database.GetAnimeFolderPins()
+	if err != nil {
+		a.Logger.Error().Err(err).Msg("app: Failed to get folder pins for the library watcher")
+		return libraryPaths
+	}
+	return append(append([]string{}, libraryPaths...), scanner.FolderPinRootsOutside(libraryPaths, pins)...)
+}
+
+// RefreshLibraryWatcher restarts the library watcher so that it follows the current folder pins.
+func (a *App) RefreshLibraryWatcher() {
+	if a.Settings == nil || a.Settings.Library == nil || len(a.Settings.Library.LibraryPath) == 0 {
+		return
+	}
+	if a.Watcher != nil {
+		a.Watcher.StopWatching()
+	}
+	go a.initLibraryWatcher(a.libraryWatcherPaths(a.Settings.Library.GetLibraryPaths()))
+}
+
 // initLibraryWatcher will initialize the library watcher.
 //   - Used by AutoScanner
 func (a *App) initLibraryWatcher(paths []string) {

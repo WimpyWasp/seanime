@@ -326,6 +326,41 @@
 // }
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// anime_folder_pin
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+// export function useGetAnimeEntryFolderPin(id: number) {
+//     return useServerQuery<Models_AnimeFolderPin>({
+//         endpoint: API_ENDPOINTS.ANIME_FOLDER_PIN.GetAnimeEntryFolderPin.endpoint.replace("{id}", String(id)),
+//         method: API_ENDPOINTS.ANIME_FOLDER_PIN.GetAnimeEntryFolderPin.methods[0],
+//         queryKey: [API_ENDPOINTS.ANIME_FOLDER_PIN.GetAnimeEntryFolderPin.key],
+//         enabled: true,
+//     })
+// }
+
+// export function useSetAnimeEntryFolderPin() {
+//     return useServerMutation<AnimeFolderPinResult, SetAnimeEntryFolderPin_Variables>({
+//         endpoint: API_ENDPOINTS.ANIME_FOLDER_PIN.SetAnimeEntryFolderPin.endpoint,
+//         method: API_ENDPOINTS.ANIME_FOLDER_PIN.SetAnimeEntryFolderPin.methods[0],
+//         mutationKey: [API_ENDPOINTS.ANIME_FOLDER_PIN.SetAnimeEntryFolderPin.key],
+//         onSuccess: async () => {
+//
+//         },
+//     })
+// }
+
+// export function useDeleteAnimeEntryFolderPin() {
+//     return useServerMutation<boolean, DeleteAnimeEntryFolderPin_Variables>({
+//         endpoint: API_ENDPOINTS.ANIME_FOLDER_PIN.DeleteAnimeEntryFolderPin.endpoint,
+//         method: API_ENDPOINTS.ANIME_FOLDER_PIN.DeleteAnimeEntryFolderPin.methods[0],
+//         mutationKey: [API_ENDPOINTS.ANIME_FOLDER_PIN.DeleteAnimeEntryFolderPin.key],
+//         onSuccess: async () => {
+//
+//         },
+//     })
+// }
+
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // auth
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 

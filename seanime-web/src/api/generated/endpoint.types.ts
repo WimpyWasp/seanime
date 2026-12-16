@@ -299,6 +299,48 @@ export type UpdateAnimeEntryRepeat_Variables = {
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+// anime_folder_pin
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+/**
+ * - Filepath: internal/handlers/anime_folder_pin.go
+ * - Filename: anime_folder_pin.go
+ * - Endpoint: /api/v1/library/anime-entry/folder-pin/{id}
+ * @description
+ * Route returns the folder pinned to a media.
+ */
+export type GetAnimeEntryFolderPin_Variables = {
+    /**
+     *  AniList anime media ID
+     */
+    id: number
+}
+
+/**
+ * - Filepath: internal/handlers/anime_folder_pin.go
+ * - Filename: anime_folder_pin.go
+ * - Endpoint: /api/v1/library/anime-entry/folder-pin
+ * @description
+ * Route pins a folder to a media, so that all of its video files belong to this media.
+ */
+export type SetAnimeEntryFolderPin_Variables = {
+    mediaId: number
+    path: string
+    confirm: boolean
+}
+
+/**
+ * - Filepath: internal/handlers/anime_folder_pin.go
+ * - Filename: anime_folder_pin.go
+ * - Endpoint: /api/v1/library/anime-entry/folder-pin
+ * @description
+ * Route removes the folder pinned to a media.
+ */
+export type DeleteAnimeEntryFolderPin_Variables = {
+    mediaId: number
+}
+
+//////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // auth
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 

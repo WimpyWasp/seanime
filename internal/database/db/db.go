@@ -115,6 +115,7 @@ func migrateTables(db *gorm.DB) error {
 		&models.CustomSourceCollection{},
 		&models.CustomSourceIdentifier{},
 		&models.MediaMetadataParent{},
+		&models.AnimeFolderPin{},
 		&models.LocalTorrent{},
 		//&models.MangaChapterContainer{},
 	)

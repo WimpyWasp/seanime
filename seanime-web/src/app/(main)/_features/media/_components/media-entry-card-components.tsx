@@ -191,9 +191,12 @@ export const MediaEntryCardHoverPopup = React.memo((props: MediaEntryCardHoverPo
                 "group/media-entry-card-popup",
                 !ts.enableMediaCardBlurredBackground ? "bg-[--media-card-popup-background]" : "bg-gray-950/90 backdrop-blur-sm",
                 "absolute z-[15] opacity-0 scale-100 border border-[rgb(255_255_255_/_5%)] duration-150",
-                "group-hover/media-entry-card:opacity-100 group-hover/media-entry-card:scale-100",
-                "group-focus-visible/media-entry-card:opacity-100 group-focus-visible/media-entry-card:scale-100",
-                "focus-visible:opacity-100 focus-visible:scale-100",
+                // The shell must never show or catch taps while closed: touch devices keep a sticky :hover
+                // after a tap, which would otherwise leave an empty opaque box covering the card link.
+                "data-[state=closed]:pointer-events-none",
+                "group-hover/media-entry-card:data-[state=open]:opacity-100 group-hover/media-entry-card:scale-100",
+                "group-focus-visible/media-entry-card:data-[state=open]:opacity-100 group-focus-visible/media-entry-card:scale-100",
+                "focus-visible:data-[state=open]:opacity-100 focus-visible:scale-100",
                 "h-[105%] w-[100%] -top-[5%] rounded-[0.7rem] transition ease-in-out",
                 "transform-gpu will-change-[opacity,transform] [contain:layout_paint_style]",
                 "focus-visible:ring-2 ring-brand-400 focus-visible:outline-0",

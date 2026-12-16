@@ -695,7 +695,7 @@ func (a *App) InitOrRefreshModules() {
 
 	// Initialize library watcher
 	if settings.Library != nil && len(settings.Library.LibraryPath) > 0 {
-		go a.initLibraryWatcher(settings.Library.GetLibraryPaths())
+		go a.initLibraryWatcher(a.libraryWatcherPaths(settings.Library.GetLibraryPaths()))
 	}
 
 	// +---------------------+

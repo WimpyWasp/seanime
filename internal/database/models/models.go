@@ -692,6 +692,13 @@ type MediaMetadataParent struct {
 	SpecialOffset int `gorm:"column:special_offset" json:"specialOffset"`
 }
 
+// AnimeFolderPin makes every video file under Path belong to MediaId, without title matching.
+type AnimeFolderPin struct {
+	BaseModel
+	MediaId int    `gorm:"column:media_id;uniqueIndex" json:"mediaId"`
+	Path    string `gorm:"column:path" json:"path"`
+}
+
 ///////////////////////////////////////////////////////////////////////////
 
 type StringSlice []string

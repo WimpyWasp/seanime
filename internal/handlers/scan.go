@@ -71,6 +71,11 @@ func (h *Handler) HandleScanLocalFiles(c echo.Context) error {
 
 	ac, _ := h.App.GetAnimeCollection(false)
 
+	folderPins, err := h.App.Database.GetAnimeFolderPins()
+	if err != nil {
+		return h.RespondWithError(c, err)
+	}
+
 	// Create a new scanner
 	sc := scanner.Scanner{
 		DirPath:                    libraryPath,
@@ -93,6 +98,7 @@ func (h *Handler) HandleScanLocalFiles(c echo.Context) error {
 		ExistingShelvedFiles:       existingShelvedLfs,
 		ConfigAsString:             h.App.Settings.GetLibrary().ScannerConfig,
 		AnimeCollection:            ac,
+		FolderPins:                 folderPins,
 	}
 
 	// Scan the library

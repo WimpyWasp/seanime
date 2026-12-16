@@ -281,6 +281,12 @@ func (as *AutoScanner) scan() {
 		defer scanLogger.Done()
 	}
 
+	folderPins, err := as.db.GetAnimeFolderPins()
+	if err != nil {
+		as.logger.Error().Err(err).Msg("autoscanner: Failed to get folder pins")
+		return
+	}
+
 	// Create a new scanner
 	sc := scanner.Scanner{
 		DirPath:              settings.Library.LibraryPath,
@@ -301,6 +307,7 @@ func (as *AutoScanner) scan() {
 		ExistingShelvedFiles: existingShelvedLfs,
 		ConfigAsString:       as.settings.ScannerConfig,
 		AnimeCollection:      as.animeCollection,
+		FolderPins:           folderPins,
 	}
 
 	allLfs, err := sc.Scan(context.Background())

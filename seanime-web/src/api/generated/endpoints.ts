@@ -312,6 +312,39 @@ export const API_ENDPOINTS = {
             endpoint: "/api/v1/library/anime-entry/update-repeat",
         },
     },
+    ANIME_FOLDER_PIN: {
+        /**
+         *  @description
+         *  Route returns the folder pinned to a media.
+         *  The response is null when the media has no pinned folder.
+         */
+        GetAnimeEntryFolderPin: {
+            key: "ANIME-FOLDER-PIN-get-anime-entry-folder-pin",
+            methods: ["GET"],
+            endpoint: "/api/v1/library/anime-entry/folder-pin/{id}",
+        },
+        /**
+         *  @description
+         *  Route pins a folder to a media, so that all of its video files belong to this media.
+         *  The files are matched at once and on every later scan, without title matching.
+         *  If files in the folder belong to other media and 'confirm' is false, nothing changes and 'applied' is false.
+         */
+        SetAnimeEntryFolderPin: {
+            key: "ANIME-FOLDER-PIN-set-anime-entry-folder-pin",
+            methods: ["POST"],
+            endpoint: "/api/v1/library/anime-entry/folder-pin",
+        },
+        /**
+         *  @description
+         *  Route removes the folder pinned to a media.
+         *  The files stay matched until the next scan, which matches them by title again.
+         */
+        DeleteAnimeEntryFolderPin: {
+            key: "ANIME-FOLDER-PIN-delete-anime-entry-folder-pin",
+            methods: ["DELETE"],
+            endpoint: "/api/v1/library/anime-entry/folder-pin",
+        },
+    },
     AUTH: {
         /**
          *  @description

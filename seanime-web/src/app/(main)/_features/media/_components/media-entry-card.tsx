@@ -200,7 +200,9 @@ export function MediaEntryCard<T extends "anime" | "manga">(props: MediaEntryCar
         preloadMediaEntry(link, { bypassBudget: shouldBypassPreloadBudget })
     }, [isSimulatedUser, link, navigationPreloadMode, onClick, shouldBypassPreloadBudget])
 
-    const handleCardMouseEnter = React.useCallback(() => {
+    const handleCardMouseEnter = React.useCallback((e: React.PointerEvent) => {
+        // The popup is a hover affordance. Touch and pen taps must go straight to the card link.
+        if (e.pointerType !== "mouse") return
         if (closePopupTimerRef.current) {
             window.clearTimeout(closePopupTimerRef.current)
             closePopupTimerRef.current = undefined
@@ -209,7 +211,8 @@ export function MediaEntryCard<T extends "anime" | "manga">(props: MediaEntryCar
         warmCardEntry()
     }, [warmCardEntry])
 
-    const handleCardMouseLeave = React.useCallback(() => {
+    const handleCardMouseLeave = React.useCallback((e: React.PointerEvent) => {
+        if (e.pointerType !== "mouse") return
         if (closePopupTimerRef.current) {
             window.clearTimeout(closePopupTimerRef.current)
         }

@@ -2694,6 +2694,21 @@ export type ExtensionRepo_UpdateData = {
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 /**
+ * - Filepath: internal/handlers/anime_folder_pin.go
+ * - Filename: anime_folder_pin.go
+ * - Package: handlers
+ * @description
+ *  AnimeFolderPinResult is the outcome of a request to pin a folder to a media.
+ */
+export type AnimeFolderPinResult = {
+    applied: boolean
+    pin?: Models_AnimeFolderPin
+    fileCount: number
+    reassignedFileCount: number
+    otherMediaCount: number
+}
+
+/**
  * - Filepath: internal/handlers/docs.go
  * - Filename: docs.go
  * - Package: handlers
@@ -3903,6 +3918,21 @@ export type Models_AnilistSettings = {
     enableAdultContent: boolean
     blurAdultContent: boolean
     disableCacheLayer: boolean
+}
+
+/**
+ * - Filepath: internal/database/models/models.go
+ * - Filename: models.go
+ * - Package: models
+ * @description
+ *  AnimeFolderPin makes every video file under Path belong to MediaId, without title matching.
+ */
+export type Models_AnimeFolderPin = {
+    mediaId: number
+    path: string
+    id: number
+    createdAt?: string
+    updatedAt?: string
 }
 
 /**

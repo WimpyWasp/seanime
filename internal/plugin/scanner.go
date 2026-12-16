@@ -100,6 +100,15 @@ func (a *AppContextImpl) BindScannerToContextObj(vm *goja.Runtime, obj *goja.Obj
 				animeCollection = nil
 			}
 
+			folderPins, err := database.GetAnimeFolderPins()
+			if err != nil {
+				scheduler.ScheduleAsync(func() error {
+					reject(vm.NewGoError(err))
+					return nil
+				})
+				return
+			}
+
 			scn := scanner.Scanner{
 				DirPath:                    libraryPath,
 				OtherDirPaths:              additionalLibraryPaths,
@@ -120,6 +129,7 @@ func (a *AppContextImpl) BindScannerToContextObj(vm *goja.Runtime, obj *goja.Obj
 				ExistingShelvedFiles:       existingShelvedLfs,
 				ConfigAsString:             settings.GetLibrary().ScannerConfig,
 				AnimeCollection:            animeCollection,
+				FolderPins:                 folderPins,
 			}
 
 			allLfs, err := scn.Scan(context.Background())

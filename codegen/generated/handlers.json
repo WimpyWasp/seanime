@@ -1348,6 +1348,149 @@
     }
   },
   {
+    "name": "HandleGetAnimeEntryFolderPin",
+    "trimmedName": "GetAnimeEntryFolderPin",
+    "comments": [
+      "HandleGetAnimeEntryFolderPin",
+      "",
+      "\t@summary returns the folder pinned to a media.",
+      "\t@desc The response is null when the media has no pinned folder.",
+      "\t@route /api/v1/library/anime-entry/folder-pin/{id} [GET]",
+      "\t@param id - int - true - \"AniList anime media ID\"",
+      "\t@returns models.AnimeFolderPin",
+      ""
+    ],
+    "filepath": "internal/handlers/anime_folder_pin.go",
+    "filename": "anime_folder_pin.go",
+    "api": {
+      "summary": "returns the folder pinned to a media.",
+      "descriptions": [
+        "The response is null when the media has no pinned folder."
+      ],
+      "endpoint": "/api/v1/library/anime-entry/folder-pin/{id}",
+      "methods": [
+        "GET"
+      ],
+      "params": [
+        {
+          "name": "id",
+          "jsonName": "id",
+          "goType": "int",
+          "usedStructType": "",
+          "typescriptType": "number",
+          "required": true,
+          "descriptions": [
+            "AniList anime media ID"
+          ]
+        }
+      ],
+      "bodyFields": [],
+      "returns": "models.AnimeFolderPin",
+      "returnGoType": "models.AnimeFolderPin",
+      "returnTypescriptType": "Models_AnimeFolderPin"
+    }
+  },
+  {
+    "name": "HandleSetAnimeEntryFolderPin",
+    "trimmedName": "SetAnimeEntryFolderPin",
+    "comments": [
+      "HandleSetAnimeEntryFolderPin",
+      "",
+      "\t@summary pins a folder to a media, so that all of its video files belong to this media.",
+      "\t@desc The files are matched at once and on every later scan, without title matching.",
+      "\t@desc If files in the folder belong to other media and 'confirm' is false, nothing changes and 'applied' is false.",
+      "\t@route /api/v1/library/anime-entry/folder-pin [POST]",
+      "\t@returns handlers.AnimeFolderPinResult",
+      ""
+    ],
+    "filepath": "internal/handlers/anime_folder_pin.go",
+    "filename": "anime_folder_pin.go",
+    "api": {
+      "summary": "pins a folder to a media, so that all of its video files belong to this media.",
+      "descriptions": [
+        "The files are matched at once and on every later scan, without title matching.",
+        "If files in the folder belong to other media and 'confirm' is false, nothing changes and 'applied' is false."
+      ],
+      "endpoint": "/api/v1/library/anime-entry/folder-pin",
+      "methods": [
+        "POST"
+      ],
+      "params": [],
+      "bodyFields": [
+        {
+          "name": "MediaId",
+          "jsonName": "mediaId",
+          "goType": "int",
+          "usedStructType": "",
+          "typescriptType": "number",
+          "required": true,
+          "descriptions": []
+        },
+        {
+          "name": "Path",
+          "jsonName": "path",
+          "goType": "string",
+          "usedStructType": "",
+          "typescriptType": "string",
+          "required": true,
+          "descriptions": []
+        },
+        {
+          "name": "Confirm",
+          "jsonName": "confirm",
+          "goType": "bool",
+          "usedStructType": "",
+          "typescriptType": "boolean",
+          "required": true,
+          "descriptions": []
+        }
+      ],
+      "returns": "handlers.AnimeFolderPinResult",
+      "returnGoType": "handlers.AnimeFolderPinResult",
+      "returnTypescriptType": "AnimeFolderPinResult"
+    }
+  },
+  {
+    "name": "HandleDeleteAnimeEntryFolderPin",
+    "trimmedName": "DeleteAnimeEntryFolderPin",
+    "comments": [
+      "HandleDeleteAnimeEntryFolderPin",
+      "",
+      "\t@summary removes the folder pinned to a media.",
+      "\t@desc The files stay matched until the next scan, which matches them by title again.",
+      "\t@route /api/v1/library/anime-entry/folder-pin [DELETE]",
+      "\t@returns bool",
+      ""
+    ],
+    "filepath": "internal/handlers/anime_folder_pin.go",
+    "filename": "anime_folder_pin.go",
+    "api": {
+      "summary": "removes the folder pinned to a media.",
+      "descriptions": [
+        "The files stay matched until the next scan, which matches them by title again."
+      ],
+      "endpoint": "/api/v1/library/anime-entry/folder-pin",
+      "methods": [
+        "DELETE"
+      ],
+      "params": [],
+      "bodyFields": [
+        {
+          "name": "MediaId",
+          "jsonName": "mediaId",
+          "goType": "int",
+          "usedStructType": "",
+          "typescriptType": "number",
+          "required": true,
+          "descriptions": []
+        }
+      ],
+      "returns": "bool",
+      "returnGoType": "bool",
+      "returnTypescriptType": "boolean"
+    }
+  },
+  {
     "name": "HandleLogin",
     "trimmedName": "Login",
     "comments": [

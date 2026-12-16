@@ -13,6 +13,10 @@ import {
     __animeEntryDownloadFilesModalIsOpenAtom,
     AnimeEntryDownloadFilesModal,
 } from "@/app/(main)/entry/_containers/entry-actions/anime-entry-download-files-modal"
+import {
+    __animeEntryFolderPinModalIsOpenAtom,
+    AnimeEntryFolderPinModal,
+} from "@/app/(main)/entry/_containers/entry-actions/anime-entry-folder-pin-modal"
 import { __metadataManager_isOpenAtom, AnimeEntryMetadataManager } from "@/app/(main)/entry/_containers/entry-actions/anime-entry-metadata-manager"
 import {
     __animeEntryUnmatchFilesModalIsOpenAtom,
@@ -47,6 +51,7 @@ export function AnimeEntryDropdownMenu({ entry, details }: { entry: Anime_Entry,
     const setBulkDeleteFilesModalOpen = useSetAtom(__bulkDeleteFilesModalIsOpenAtom)
     const setAnimeEntryUnmatchFilesModalOpen = useSetAtom(__animeEntryUnmatchFilesModalIsOpenAtom)
     const setDownloadFilesModalOpen = useSetAtom(__animeEntryDownloadFilesModalIsOpenAtom)
+    const setFolderPinModalOpen = useSetAtom(__animeEntryFolderPinModalIsOpenAtom)
 
     const { openDirInLibraryExplorer } = useLibraryExplorer()
 
@@ -109,6 +114,12 @@ export function AnimeEntryDropdownMenu({ entry, details }: { entry: Anime_Entry,
                     <LuImage /> Metadata
                 </DropdownMenuItem>
 
+                {!entry._isNakamaEntry && <DropdownMenuItem
+                    onClick={() => setFolderPinModalOpen(true)}
+                >
+                    <BiFolder /> Set season folder
+                </DropdownMenuItem>}
+
 
                 {(isLibraryView && inLibrary && !entry._isNakamaEntry) && <>
                     <DropdownMenuSeparator />
@@ -142,6 +153,7 @@ export function AnimeEntryDropdownMenu({ entry, details }: { entry: Anime_Entry,
             <AnimeEntryMetadataManager entry={entry} details={details} />
             <AnimeEntryBulkDeleteFilesModal entry={entry} />
             <AnimeEntryUnmatchFilesModal entry={entry} />
+            <AnimeEntryFolderPinModal entry={entry} />
 
         </>
     )

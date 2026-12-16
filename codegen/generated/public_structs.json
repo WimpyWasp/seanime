@@ -33703,6 +33703,39 @@
   {
     "filepath": "../internal/database/models/models.go",
     "filename": "models.go",
+    "name": "AnimeFolderPin",
+    "formattedName": "Models_AnimeFolderPin",
+    "package": "models",
+    "fields": [
+      {
+        "name": "MediaId",
+        "jsonName": "mediaId",
+        "goType": "int",
+        "typescriptType": "number",
+        "required": true,
+        "public": true,
+        "comments": []
+      },
+      {
+        "name": "Path",
+        "jsonName": "path",
+        "goType": "string",
+        "typescriptType": "string",
+        "required": true,
+        "public": true,
+        "comments": []
+      }
+    ],
+    "comments": [
+      " AnimeFolderPin makes every video file under Path belong to MediaId, without title matching."
+    ],
+    "embeddedStructNames": [
+      "models.BaseModel"
+    ]
+  },
+  {
+    "filepath": "../internal/database/models/models.go",
+    "filename": "models.go",
     "name": "StringSlice",
     "formattedName": "Models_StringSlice",
     "package": "models",
@@ -45386,6 +45419,65 @@
       }
     ],
     "comments": []
+  },
+  {
+    "filepath": "../internal/handlers/anime_folder_pin.go",
+    "filename": "anime_folder_pin.go",
+    "name": "AnimeFolderPinResult",
+    "formattedName": "AnimeFolderPinResult",
+    "package": "handlers",
+    "fields": [
+      {
+        "name": "Applied",
+        "jsonName": "applied",
+        "goType": "bool",
+        "typescriptType": "boolean",
+        "required": true,
+        "public": true,
+        "comments": []
+      },
+      {
+        "name": "Pin",
+        "jsonName": "pin",
+        "goType": "models.AnimeFolderPin",
+        "typescriptType": "Models_AnimeFolderPin",
+        "usedTypescriptType": "Models_AnimeFolderPin",
+        "usedStructName": "models.AnimeFolderPin",
+        "required": false,
+        "public": true,
+        "comments": []
+      },
+      {
+        "name": "FileCount",
+        "jsonName": "fileCount",
+        "goType": "int",
+        "typescriptType": "number",
+        "required": true,
+        "public": true,
+        "comments": []
+      },
+      {
+        "name": "ReassignedFileCount",
+        "jsonName": "reassignedFileCount",
+        "goType": "int",
+        "typescriptType": "number",
+        "required": true,
+        "public": true,
+        "comments": []
+      },
+      {
+        "name": "OtherMediaCount",
+        "jsonName": "otherMediaCount",
+        "goType": "int",
+        "typescriptType": "number",
+        "required": true,
+        "public": true,
+        "comments": []
+      }
+    ],
+    "comments": [
+      " AnimeFolderPinResult is the outcome of a request to pin a folder to a media."
+    ]
   },
   {
     "filepath": "../internal/handlers/directory_selector.go",
@@ -57118,6 +57210,17 @@
         "typescriptType": "AL_AnimeCollection",
         "usedTypescriptType": "AL_AnimeCollection",
         "usedStructName": "anilist.AnimeCollection",
+        "required": false,
+        "public": true,
+        "comments": []
+      },
+      {
+        "name": "FolderPins",
+        "jsonName": "FolderPins",
+        "goType": "[]models.AnimeFolderPin",
+        "typescriptType": "Array\u003cModels_AnimeFolderPin\u003e",
+        "usedTypescriptType": "Models_AnimeFolderPin",
+        "usedStructName": "models.AnimeFolderPin",
         "required": false,
         "public": true,
         "comments": []
