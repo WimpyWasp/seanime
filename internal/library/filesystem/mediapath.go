@@ -49,6 +49,8 @@ func SeparateFilePath(path string, prefixPath string) *SeparatedFilePath {
 //	fmt.Println(fp) // file.mkv
 //	fmt.Println(dirs) // [to]
 func SeparateFilePathS(path string, potentialPrefixes []string) *SeparatedFilePath {
+	// Sort a copy, callers may share the slice across goroutines
+	potentialPrefixes = append([]string(nil), potentialPrefixes...)
 	// Sort prefix paths by length in descending order
 	sort.Slice(potentialPrefixes, func(i, j int) bool {
 		return len(potentialPrefixes[i]) > len(potentialPrefixes[j])

@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"net/http"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -10,6 +11,7 @@ import (
 )
 
 const (
+	clientErrorMaxBodySize     = 16 << 10
 	clientErrorMaxFieldLength  = 256
 	clientErrorMaxDetailLength = 4096
 )
@@ -35,29 +37,45 @@ func (h *Handler) HandleReportClientError(c echo.Context) error {
 		Url string `json:"url"`
 	}
 
+	// Check the limit first, so that dropped errors cost nothing to read
+	if !clientErrorLimiter.Allow() {
+		return h.RespondWithData(c, false)
+	}
+
+	c.Request().Body = http.MaxBytesReader(c.Response(), c.Request().Body, clientErrorMaxBodySize)
+
 	var b body
 	if err := c.Bind(&b); err != nil {
 		return h.RespondWithError(c, err)
 	}
 
-	if !clientErrorLimiter.Allow() {
-		return h.RespondWithData(c, false)
-	}
-
-	message := truncateClientErrorField(b.Message, clientErrorMaxFieldLength)
+	message := clientErrorLine(b.Message)
 	if message == "" {
 		message = "unknown error"
 	}
 
 	h.App.Logger.Error().
-		Str("source", truncateClientErrorField(b.Source, clientErrorMaxFieldLength)).
-		Str("url", truncateClientErrorField(b.Url, clientErrorMaxFieldLength)).
-		Str("clientId", getRequestClientId(c, "")).
-		Str("userAgent", truncateClientErrorField(c.Request().UserAgent(), clientErrorMaxFieldLength)).
+		Str("clientMessage", message).
+		Str("source", clientErrorLine(b.Source)).
+		Str("url", clientErrorLine(b.Url)).
+		Str("clientId", clientErrorLine(getRequestClientId(c, ""))).
+		Str("userAgent", clientErrorLine(c.Request().UserAgent())).
 		Str("detail", truncateClientErrorField(b.Detail, clientErrorMaxDetailLength)).
-		Msg("client: " + message)
+		Msg("client: error")
 
 	return h.RespondWithData(c, true)
+}
+
+// clientErrorLine returns a single-line field without control characters,
+// so that a client cannot forge log lines or write terminal escape sequences.
+func clientErrorLine(value string) string {
+	value = strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f {
+			return ' '
+		}
+		return r
+	}, value)
+	return truncateClientErrorField(value, clientErrorMaxFieldLength)
 }
 
 func truncateClientErrorField(value string, maxLength int) string {

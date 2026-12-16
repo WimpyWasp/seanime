@@ -462,9 +462,7 @@ func (a *App) InitOrRefreshModules() {
 	a.Logger.Debug().Msgf("app: Refreshing modules")
 
 	// Stop watching if already watching
-	if a.Watcher != nil {
-		a.Watcher.StopWatching()
-	}
+	a.stopLibraryWatcher()
 
 	// If Discord presence is already initialized, close it
 	if a.DiscordPresence != nil {
@@ -479,6 +477,7 @@ func (a *App) InitOrRefreshModules() {
 	}
 
 	a.Settings = settings // Store settings instance in app
+	a.InvalidateAllowedMediaRoots()
 	if settings.Library != nil {
 		a.LibraryDir = settings.GetLibrary().LibraryPath
 
@@ -696,7 +695,9 @@ func (a *App) InitOrRefreshModules() {
 
 	// Initialize library watcher
 	if settings.Library != nil && len(settings.Library.LibraryPath) > 0 {
-		go a.initLibraryWatcher(a.libraryWatcherPaths(settings.Library.GetLibraryPaths()))
+		gen := a.stopLibraryWatcher()
+		roots, _ := a.mediaRoots(settings.Library.GetLibraryPaths())
+		go a.initLibraryWatcher(gen, roots)
 	}
 
 	// +---------------------+

@@ -1398,7 +1398,7 @@
       "",
       "\t@summary pins a folder to a media, so that all of its video files belong to this media.",
       "\t@desc The files are matched at once and on every later scan, without title matching.",
-      "\t@desc If files in the folder belong to other media and 'confirm' is false, nothing changes and 'applied' is false.",
+      "\t@desc If files in the folder belong to other media or the folder is outside the library and 'confirm' is false, nothing changes and 'applied' is false.",
       "\t@route /api/v1/library/anime-entry/folder-pin [POST]",
       "\t@returns handlers.AnimeFolderPinResult",
       ""
@@ -1409,7 +1409,7 @@
       "summary": "pins a folder to a media, so that all of its video files belong to this media.",
       "descriptions": [
         "The files are matched at once and on every later scan, without title matching.",
-        "If files in the folder belong to other media and 'confirm' is false, nothing changes and 'applied' is false."
+        "If files in the folder belong to other media or the folder is outside the library and 'confirm' is false, nothing changes and 'applied' is false."
       ],
       "endpoint": "/api/v1/library/anime-entry/folder-pin",
       "methods": [
@@ -1448,6 +1448,49 @@
       "returns": "handlers.AnimeFolderPinResult",
       "returnGoType": "handlers.AnimeFolderPinResult",
       "returnTypescriptType": "AnimeFolderPinResult"
+    }
+  },
+  {
+    "name": "folderPinFiles",
+    "trimmedName": "folderPinFiles",
+    "comments": [
+      "folderPinFiles returns the files that a pin on mediaId owns.",
+      "Ignored files and files in a deeper pinned folder are left out.",
+      ""
+    ],
+    "filepath": "internal/handlers/anime_folder_pin.go",
+    "filename": "anime_folder_pin.go",
+    "api": {
+      "summary": "",
+      "descriptions": [],
+      "endpoint": "",
+      "methods": null,
+      "params": [],
+      "bodyFields": [],
+      "returns": "bool",
+      "returnGoType": "bool",
+      "returnTypescriptType": "boolean"
+    }
+  },
+  {
+    "name": "isFilesystemRoot",
+    "trimmedName": "isFilesystemRoot",
+    "comments": [
+      "isFilesystemRoot reports whether path is \"/\", a drive root like \"C:\\\" or a UNC share root like \"\\\\server\\share\".",
+      ""
+    ],
+    "filepath": "internal/handlers/anime_folder_pin.go",
+    "filename": "anime_folder_pin.go",
+    "api": {
+      "summary": "",
+      "descriptions": [],
+      "endpoint": "",
+      "methods": null,
+      "params": [],
+      "bodyFields": [],
+      "returns": "bool",
+      "returnGoType": "bool",
+      "returnTypescriptType": "boolean"
     }
   },
   {
@@ -2202,6 +2245,28 @@
           ]
         }
       ],
+      "returns": "bool",
+      "returnGoType": "bool",
+      "returnTypescriptType": "boolean"
+    }
+  },
+  {
+    "name": "clientErrorLine",
+    "trimmedName": "clientErrorLine",
+    "comments": [
+      "clientErrorLine returns a single-line field without control characters,",
+      "so that a client cannot forge log lines or write terminal escape sequences.",
+      ""
+    ],
+    "filepath": "internal/handlers/client_error.go",
+    "filename": "client_error.go",
+    "api": {
+      "summary": "",
+      "descriptions": [],
+      "endpoint": "",
+      "methods": null,
+      "params": [],
+      "bodyFields": [],
       "returns": "bool",
       "returnGoType": "bool",
       "returnTypescriptType": "boolean"

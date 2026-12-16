@@ -586,7 +586,9 @@ export function UISettings() {
                                 ) && (
                                     <Alert
                                         intent="alert"
-                                        description="Watch continuity needs to be enabled to use the last watched sorting options."
+                                        description={f.watch("animeLibraryCollectionDefaultSorting").includes("LAST_WATCHED")
+                                            ? "Watch continuity needs to be enabled to sort the library by last watched. Continue watching falls back to the AniList update time."
+                                            : "Watch continuity is disabled, continue watching is sorted by the AniList update time only."}
                                     />
                                 )}
 

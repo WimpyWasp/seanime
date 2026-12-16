@@ -78,7 +78,13 @@ type (
 		DebridClientRepository  *debrid_client.Repository
 
 		// File system monitoring
-		Watcher *scanner.Watcher
+		Watcher                *scanner.Watcher
+		watcherMu              sync.Mutex
+		watcherGen             uint64 // incremented each time the watcher is stopped, so a superseded init is dropped
+		mediaRootsMu           sync.RWMutex
+		allowedMediaRoots      []string
+		allowedMediaRootsValid bool
+		mediaRootsGen          uint64
 
 		// API clients and providers
 		AnilistClientRef    *util.Ref[anilist.AnilistClient]

@@ -1,8 +1,9 @@
 import { isChromiumBased, isMobile } from "@/lib/utils/browser-detection"
+import React from "react"
 import { checkCodecSupport } from "./codec-utils"
 
 export function useIsCodecSupported() {
-    const isCodecSupported = (codec: string) => {
+    const isCodecSupported = React.useCallback((codec: string) => {
         const canPlayType = (c: string) => {
             if (typeof document === "undefined") return ""
             const videos = document.getElementsByTagName("video")
@@ -15,7 +16,7 @@ export function useIsCodecSupported() {
             canUseMatroskaFallback: isChromiumBased(),
             canPlayType,
         })
-    }
+    }, [])
 
     return {
         isCodecSupported,

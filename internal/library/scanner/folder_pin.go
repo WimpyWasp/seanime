@@ -14,40 +14,56 @@ import (
 	"github.com/samber/lo"
 )
 
-// folderPinIndex resolves a file path to the media its folder is pinned to.
-type folderPinIndex []folderPinIndexEntry
+// FolderPinIndex resolves a file path to the media its folder is pinned to.
+// It is not safe for concurrent use.
+type FolderPinIndex struct {
+	entries []folderPinIndexEntry
+	dirs    map[string]string // file directory -> canonical normalized directory
+}
 
 type folderPinIndexEntry struct {
-	prefix  string // normalized folder path with a trailing slash
+	prefix  string // canonical normalized folder path with a trailing slash
 	mediaId int
 }
 
 func normalizeFolderPinPath(path string) string {
-	return strings.TrimRight(util.NormalizePath(filepath.Clean(path)), "/")
+	return strings.TrimRight(util.NormalizePath(util.CanonicalPath(path)), "/")
 }
 
-// newFolderPinIndex builds an index where the deepest folder is matched first.
-func newFolderPinIndex(pins []*models.AnimeFolderPin) folderPinIndex {
-	index := make(folderPinIndex, 0, len(pins))
+// NewFolderPinIndex builds an index where the deepest folder is matched first.
+func NewFolderPinIndex(pins []*models.AnimeFolderPin) *FolderPinIndex {
+	index := &FolderPinIndex{
+		entries: make([]folderPinIndexEntry, 0, len(pins)),
+		dirs:    make(map[string]string),
+	}
 	for _, pin := range pins {
 		if pin == nil || pin.MediaId == 0 || pin.Path == "" {
 			continue
 		}
-		index = append(index, folderPinIndexEntry{
+		index.entries = append(index.entries, folderPinIndexEntry{
 			prefix:  normalizeFolderPinPath(pin.Path) + "/",
 			mediaId: pin.MediaId,
 		})
 	}
-	sort.SliceStable(index, func(i, j int) bool {
-		return len(index[i].prefix) > len(index[j].prefix)
+	sort.SliceStable(index.entries, func(i, j int) bool {
+		return len(index.entries[i].prefix) > len(index.entries[j].prefix)
 	})
 	return index
 }
 
-// mediaIdFor returns the pinned media ID of a file, or 0 when its folder is not pinned.
-func (idx folderPinIndex) mediaIdFor(filePath string) int {
-	normalized := util.NormalizePath(filePath)
-	for _, entry := range idx {
+// MediaIdFor returns the pinned media ID of a file, or 0 when its folder is not pinned.
+func (idx *FolderPinIndex) MediaIdFor(filePath string) int {
+	if len(idx.entries) == 0 {
+		return 0
+	}
+	dir := filepath.Dir(filePath)
+	normalizedDir, ok := idx.dirs[dir]
+	if !ok {
+		normalizedDir = normalizeFolderPinPath(dir)
+		idx.dirs[dir] = normalizedDir
+	}
+	normalized := normalizedDir + "/"
+	for _, entry := range idx.entries {
 		if strings.HasPrefix(normalized, entry.prefix) {
 			return entry.mediaId
 		}
@@ -58,35 +74,54 @@ func (idx folderPinIndex) mediaIdFor(filePath string) int {
 // FolderPinRootsOutside returns the pinned folders that the given library paths do not already cover.
 // A folder nested in another returned folder is left out, so that no directory is walked twice.
 func FolderPinRootsOutside(libraryPaths []string, pins []*models.AnimeFolderPin) []string {
-	sorted := lo.Filter(pins, func(pin *models.AnimeFolderPin, _ int) bool {
-		return pin != nil && pin.Path != ""
-	})
-	sorted = append([]*models.AnimeFolderPin{}, sorted...)
-	sort.SliceStable(sorted, func(i, j int) bool {
-		return len(sorted[i].Path) < len(sorted[j].Path)
+	type rootPin struct {
+		raw       string
+		canonical string
+		normLen   int
+	}
+
+	entries := make([]rootPin, 0, len(pins))
+	for _, pin := range pins {
+		if pin == nil || pin.Path == "" {
+			continue
+		}
+		canonical := util.CanonicalPath(pin.Path)
+		entries = append(entries, rootPin{
+			raw:       pin.Path,
+			canonical: canonical,
+			normLen:   len(strings.TrimRight(util.NormalizePath(canonical), "/")),
+		})
+	}
+	sort.SliceStable(entries, func(i, j int) bool {
+		return entries[i].normLen < entries[j].normLen
 	})
 
-	covered := append([]string{}, libraryPaths...)
+	covered := make([]string, 0, len(libraryPaths)+len(entries))
+	for _, libraryPath := range libraryPaths {
+		if libraryPath != "" {
+			covered = append(covered, util.CanonicalPath(libraryPath))
+		}
+	}
 	roots := make([]string, 0)
-	for _, pin := range sorted {
+	for _, entry := range entries {
 		isCovered := lo.SomeBy(covered, func(dir string) bool {
-			return dir != "" && (util.IsSameDir(dir, pin.Path) || util.IsSubdirectory(dir, pin.Path))
+			return util.IsSameDir(dir, entry.canonical) || util.IsSubdirectory(dir, entry.canonical)
 		})
 		if isCovered {
 			continue
 		}
-		covered = append(covered, pin.Path)
-		roots = append(roots, pin.Path)
+		covered = append(covered, entry.canonical)
+		roots = append(roots, entry.raw)
 	}
 	return roots
 }
 
 // assignFolderPins sets the pinned media ID on files in pinned folders and returns the files split by that condition.
-func assignFolderPins(lfs []*anime.LocalFile, index folderPinIndex) (unpinned []*anime.LocalFile, pinned []*anime.LocalFile) {
+func assignFolderPins(lfs []*anime.LocalFile, index *FolderPinIndex) (unpinned []*anime.LocalFile, pinned []*anime.LocalFile) {
 	unpinned = make([]*anime.LocalFile, 0, len(lfs))
 	pinned = make([]*anime.LocalFile, 0)
 	for _, lf := range lfs {
-		if mediaId := index.mediaIdFor(lf.Path); mediaId != 0 {
+		if mediaId := index.MediaIdFor(lf.Path); mediaId != 0 {
 			lf.MediaId = mediaId
 			pinned = append(pinned, lf)
 			continue

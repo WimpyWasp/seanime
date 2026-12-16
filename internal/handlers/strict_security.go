@@ -84,7 +84,7 @@ func (h *Handler) strictFilesystemRoots() []string {
 	roots := make([]string, 0, 8)
 
 	if h.App.Settings != nil {
-		for _, root := range h.App.Settings.GetLibrary().GetLibraryPaths() {
+		for _, root := range h.App.AllowedMediaRoots() {
 			roots = appendStrictRoot(roots, root)
 		}
 		roots = appendStrictRoot(roots, h.App.Settings.GetManga().LocalSourceDirectory)

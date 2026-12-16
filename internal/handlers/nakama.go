@@ -396,9 +396,8 @@ func (h *Handler) HandleNakamaHostAnimeLibraryServeStream(c echo.Context) error 
 
 	// Make sure file is in library
 	isInLibrary := false
-	libraryPaths := h.App.Settings.GetLibrary().GetLibraryPaths()
-	for _, libraryPath := range libraryPaths {
-		libraryPath, err := filepath.EvalSymlinks(libraryPath)
+	for _, root := range h.App.AllowedMediaRoots() {
+		libraryPath, err := filepath.EvalSymlinks(root)
 		if err != nil {
 			continue
 		}

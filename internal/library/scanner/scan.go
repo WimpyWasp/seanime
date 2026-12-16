@@ -138,7 +138,7 @@ func (scn *Scanner) Scan(ctx context.Context) (lfs []*anime.LocalFile, err error
 	libraryPaths := append([]string{scn.DirPath}, scn.OtherDirPaths...)
 	// Pinned folders outside the library are walked like additional library paths
 	libraryPaths = append(libraryPaths, FolderPinRootsOutside(libraryPaths, scn.FolderPins)...)
-	folderPins := newFolderPinIndex(scn.FolderPins)
+	folderPins := NewFolderPinIndex(scn.FolderPins)
 	// Sort library paths by length, so that longer paths are checked first
 	sortedLibraryPaths := make([]string, len(libraryPaths))
 	copy(sortedLibraryPaths, libraryPaths)
@@ -224,13 +224,6 @@ func (scn *Scanner) Scan(ctx context.Context) (lfs []*anime.LocalFile, err error
 		}
 	}
 
-	// A pin overrides a lock on another media, so these files have to be scanned again
-	for normalizedPath, lf := range skippedLfs {
-		if mediaId := folderPins.mediaIdFor(lf.Path); mediaId != 0 && lf.MediaId != mediaId && !lf.IsIgnored() {
-			delete(skippedLfs, normalizedPath)
-		}
-	}
-
 	scn.WSEventManager.SendEvent(events.EventScanProgress, 20)
 	scn.WSEventManager.SendEvent(events.EventScanStatus, "Verifying shelved files...")
 
@@ -246,6 +239,13 @@ func (scn *Scanner) Scan(ctx context.Context) (lfs []*anime.LocalFile, err error
 	for _, shelvedLf := range scn.ExistingShelvedFiles {
 		if filesystem.FileExists(shelvedLf.Path) {
 			skippedLfs[shelvedLf.GetNormalizedPath()] = shelvedLf
+		}
+	}
+
+	// A pin overrides a lock on another media, so these files have to be scanned again
+	for normalizedPath, lf := range skippedLfs {
+		if mediaId := folderPins.MediaIdFor(lf.Path); mediaId != 0 && lf.MediaId != mediaId && !lf.IsIgnored() {
+			delete(skippedLfs, normalizedPath)
 		}
 	}
 
@@ -446,7 +446,7 @@ func (scn *Scanner) Scan(ctx context.Context) (lfs []*anime.LocalFile, err error
 	}
 	hydrator.HydrateMetadata()
 
-	summaryMedia := append(mc.NormalizedMedia, scn.hydrateFolderPinnedFiles(ctx, pinnedLfs, mc.NormalizedMedia, completeAnimeCache, anilistRateLimiter)...)
+	summaryMedia := append(append([]*anime.NormalizedMedia{}, mc.NormalizedMedia...), scn.hydrateFolderPinnedFiles(ctx, pinnedLfs, mc.NormalizedMedia, completeAnimeCache, anilistRateLimiter)...)
 
 	scn.WSEventManager.SendEvent(events.EventScanProgress, 80)
 

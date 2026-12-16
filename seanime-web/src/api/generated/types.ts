@@ -2706,6 +2706,7 @@ export type AnimeFolderPinResult = {
     fileCount: number
     reassignedFileCount: number
     otherMediaCount: number
+    outsideLibrary: boolean
 }
 
 /**

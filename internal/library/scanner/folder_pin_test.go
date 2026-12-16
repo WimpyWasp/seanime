@@ -1,11 +1,14 @@
 package scanner
 
 import (
+	"os"
+	"path/filepath"
 	"seanime/internal/database/models"
 	"seanime/internal/library/anime"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func pin(mediaId int, path string) *models.AnimeFolderPin {
@@ -13,7 +16,7 @@ func pin(mediaId int, path string) *models.AnimeFolderPin {
 }
 
 func TestFolderPinIndexMediaIdFor(t *testing.T) {
-	index := newFolderPinIndex([]*models.AnimeFolderPin{
+	index := NewFolderPinIndex([]*models.AnimeFolderPin{
 		pin(1, "/anime/Slime"),
 		pin(4, "/anime/Slime/S4/"),
 		nil,
@@ -35,13 +38,13 @@ func TestFolderPinIndexMediaIdFor(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			assert.Equal(t, tt.want, index.mediaIdFor(tt.path))
+			assert.Equal(t, tt.want, index.MediaIdFor(tt.path))
 		})
 	}
 }
 
 func TestAssignFolderPins(t *testing.T) {
-	index := newFolderPinIndex([]*models.AnimeFolderPin{pin(4, "/anime/Slime/S4")})
+	index := NewFolderPinIndex([]*models.AnimeFolderPin{pin(4, "/anime/Slime/S4")})
 	inFolder := &anime.LocalFile{Path: "/anime/Slime/S4/ep1.mkv"}
 	outside := &anime.LocalFile{Path: "/anime/Slime/S3/ep1.mkv", MediaId: 3}
 
@@ -63,4 +66,34 @@ func TestFolderPinRootsOutside(t *testing.T) {
 	})
 
 	assert.Equal(t, []string{"/other/Show"}, roots)
+}
+
+func TestFolderPinRootsOutsideSkipsEmptyLibraryPath(t *testing.T) {
+	// An empty library path must not cover anything, e.g. the working directory
+	wd, err := os.Getwd()
+	require.NoError(t, err)
+	child := filepath.Join(wd, "Show")
+	roots := FolderPinRootsOutside([]string{"", "/anime"}, []*models.AnimeFolderPin{pin(1, child)})
+
+	assert.Equal(t, []string{child}, roots)
+}
+
+func TestFolderPinIndexResolvesSymlinks(t *testing.T) {
+	root := t.TempDir()
+	target := filepath.Join(root, "target")
+	require.NoError(t, os.MkdirAll(filepath.Join(target, "Show"), 0o755))
+	link := filepath.Join(root, "library")
+	if err := os.Symlink(target, link); err != nil {
+		t.Skip("symlinks are not supported:", err)
+	}
+
+	// A pin saved with the resolved path matches files scanned through the link, and the reverse
+	index := NewFolderPinIndex([]*models.AnimeFolderPin{pin(1, filepath.Join(target, "Show"))})
+	assert.Equal(t, 1, index.MediaIdFor(filepath.Join(link, "Show", "ep1.mkv")))
+
+	index = NewFolderPinIndex([]*models.AnimeFolderPin{pin(1, filepath.Join(link, "Show"))})
+	assert.Equal(t, 1, index.MediaIdFor(filepath.Join(target, "Show", "ep1.mkv")))
+
+	// A pin inside a linked library is covered by it
+	assert.Empty(t, FolderPinRootsOutside([]string{link}, []*models.AnimeFolderPin{pin(1, filepath.Join(target, "Show"))}))
 }

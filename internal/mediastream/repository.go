@@ -57,10 +57,8 @@ func NewRepository(opts *NewRepositoryOptions) *Repository {
 		opts.MediacoreCoordinator.RegisterEventCallback(func(event player.Event) bool {
 			switch e := event.(type) {
 			case *player.TerminatedEvent:
-				if ret.TranscoderIsInitialized() {
-					opts.Logger.Debug().Str("clientId", e.Session.ClientID).Msg("mediastream: Received TerminatedEvent, killing transcoder")
-					ret.shutdownTranscodeStream(e.Session.ClientID, e.Session.PlaybackID)
-				}
+				opts.Logger.Debug().Str("clientId", e.Session.ClientID).Msg("mediastream: Received TerminatedEvent, stopping transcoder if running")
+				ret.shutdownTranscodeStream(e.Session.ClientID, e.Session.PlaybackID)
 			}
 			return true
 		})

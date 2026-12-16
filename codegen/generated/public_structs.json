@@ -28567,6 +28567,66 @@
         "comments": []
       },
       {
+        "name": "watcherMu",
+        "jsonName": "watcherMu",
+        "goType": "sync.Mutex",
+        "typescriptType": "Mutex",
+        "usedTypescriptType": "Mutex",
+        "usedStructName": "sync.Mutex",
+        "required": false,
+        "public": false,
+        "comments": []
+      },
+      {
+        "name": "watcherGen",
+        "jsonName": "watcherGen",
+        "goType": "uint64",
+        "typescriptType": "number",
+        "required": true,
+        "public": false,
+        "comments": [
+          " incremented each time the watcher is stopped, so a superseded init is dropped"
+        ]
+      },
+      {
+        "name": "mediaRootsMu",
+        "jsonName": "mediaRootsMu",
+        "goType": "sync.RWMutex",
+        "typescriptType": "RWMutex",
+        "usedTypescriptType": "RWMutex",
+        "usedStructName": "sync.RWMutex",
+        "required": false,
+        "public": false,
+        "comments": []
+      },
+      {
+        "name": "allowedMediaRoots",
+        "jsonName": "allowedMediaRoots",
+        "goType": "[]string",
+        "typescriptType": "Array\u003cstring\u003e",
+        "required": false,
+        "public": false,
+        "comments": []
+      },
+      {
+        "name": "allowedMediaRootsValid",
+        "jsonName": "allowedMediaRootsValid",
+        "goType": "bool",
+        "typescriptType": "boolean",
+        "required": true,
+        "public": false,
+        "comments": []
+      },
+      {
+        "name": "mediaRootsGen",
+        "jsonName": "mediaRootsGen",
+        "goType": "uint64",
+        "typescriptType": "number",
+        "required": true,
+        "public": false,
+        "comments": []
+      },
+      {
         "name": "AnilistClientRef",
         "jsonName": "AnilistClientRef",
         "goType": "",
@@ -45473,6 +45533,15 @@
         "required": true,
         "public": true,
         "comments": []
+      },
+      {
+        "name": "OutsideLibrary",
+        "jsonName": "outsideLibrary",
+        "goType": "bool",
+        "typescriptType": "boolean",
+        "required": true,
+        "public": true,
+        "comments": []
       }
     ],
     "comments": [
@@ -55755,6 +55824,41 @@
     ],
     "comments": [
       " EfficientDice is Sorensen-Dice implementation that minimizes allocs"
+    ]
+  },
+  {
+    "filepath": "../internal/library/scanner/folder_pin.go",
+    "filename": "folder_pin.go",
+    "name": "FolderPinIndex",
+    "formattedName": "Scanner_FolderPinIndex",
+    "package": "scanner",
+    "fields": [
+      {
+        "name": "entries",
+        "jsonName": "entries",
+        "goType": "[]folderPinIndexEntry",
+        "typescriptType": "Array\u003cScanner_folderPinIndexEntry\u003e",
+        "usedTypescriptType": "Scanner_folderPinIndexEntry",
+        "usedStructName": "scanner.folderPinIndexEntry",
+        "required": false,
+        "public": false,
+        "comments": []
+      },
+      {
+        "name": "dirs",
+        "jsonName": "dirs",
+        "goType": "map[string]string",
+        "typescriptType": "Record\u003cstring, string\u003e",
+        "required": false,
+        "public": false,
+        "comments": [
+          " file directory -\u003e canonical normalized directory"
+        ]
+      }
+    ],
+    "comments": [
+      " FolderPinIndex resolves a file path to the media its folder is pinned to.",
+      " It is not safe for concurrent use."
     ]
   },
   {

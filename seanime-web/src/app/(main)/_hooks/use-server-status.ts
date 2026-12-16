@@ -96,32 +96,36 @@ export function useServerHMACAuth() {
     const serverStatus = useServerStatus()
     const [password] = useAtom(serverAuthTokenAtom)
 
+    const getHMACTokenQueryParam = React.useCallback(async (endpoint: string, symbol?: string): Promise<string> => {
+        if (!serverStatus?.serverHasPassword || !password) return ""
+
+        try {
+            const hmacAuth = createServerPasswordHMACAuth(password)
+            return await hmacAuth.generateQueryParam(endpoint, symbol)
+        }
+        catch (error) {
+            console.error("Failed to generate HMAC token:", error)
+            return ""
+        }
+    }, [serverStatus?.serverHasPassword, password])
+
+    const generateHMACToken = React.useCallback(async (endpoint: string) => {
+        if (!serverStatus?.serverHasPassword || !password) return ""
+
+        try {
+            const hmacAuth = createServerPasswordHMACAuth(password)
+            return await hmacAuth.generateToken(endpoint)
+        }
+        catch (error) {
+            console.error("Failed to generate HMAC token:", error)
+            return ""
+        }
+    }, [serverStatus?.serverHasPassword, password])
+
     return {
         password,
-        getHMACTokenQueryParam: async (endpoint: string, symbol?: string): Promise<string> => {
-            if (!serverStatus?.serverHasPassword || !password) return ""
-
-            try {
-                const hmacAuth = createServerPasswordHMACAuth(password)
-                return await hmacAuth.generateQueryParam(endpoint, symbol)
-            }
-            catch (error) {
-                console.error("Failed to generate HMAC token:", error)
-                return ""
-            }
-        },
-        generateHMACToken: async (endpoint: string) => {
-            if (!serverStatus?.serverHasPassword || !password) return ""
-
-            try {
-                const hmacAuth = createServerPasswordHMACAuth(password)
-                return await hmacAuth.generateToken(endpoint)
-            }
-            catch (error) {
-                console.error("Failed to generate HMAC token:", error)
-                return ""
-            }
-        },
+        getHMACTokenQueryParam,
+        generateHMACToken,
     }
 }
 

@@ -35,21 +35,24 @@ function Content({ entry, onClose }: { entry: Anime_Entry, onClose: () => void }
     const { mutate: deletePin, isPending: isDeleting } = useDeleteAnimeEntryFolderPin()
 
     const [path, setPath] = React.useState("")
-    const [pendingConfirmation, setPendingConfirmation] = React.useState<AnimeFolderPinResult | null>(null)
+    // The confirmation applies to the folder it was asked for only
+    const [pendingConfirmation, setPendingConfirmation] = React.useState<{ path: string, result: AnimeFolderPinResult } | null>(null)
+    const confirmation = pendingConfirmation?.path === path ? pendingConfirmation.result : null
 
     React.useEffect(() => {
         if (pin?.path) setPath(pin.path)
     }, [pin?.path])
 
-    const isAbsolute = !path || upath.isAbsolute(path) || /^[a-zA-Z]:/.test(path)
+    const isAbsolute = !path || upath.isAbsolute(path) || /^[a-zA-Z]:[\\/]/.test(path)
     const isBusy = isSaving || isDeleting
 
     function save(confirm: boolean) {
-        setPin({ mediaId: entry.mediaId, path, confirm }, {
+        const requestedPath = path
+        setPin({ mediaId: entry.mediaId, path: requestedPath, confirm }, {
             onSuccess: result => {
                 if (!result) return
                 if (!result.applied) {
-                    setPendingConfirmation(result)
+                    setPendingConfirmation({ path: requestedPath, result })
                     return
                 }
                 toast.success(`Folder set, ${result.fileCount} ${result.fileCount === 1 ? "file" : "files"} matched`)
@@ -77,19 +80,24 @@ function Content({ entry, onClose }: { entry: Anime_Entry, onClose: () => void }
             <DirectorySelector
                 value={path}
                 onSelect={value => {
+                    if (value !== path) setPendingConfirmation(null)
                     setPath(value)
-                    setPendingConfirmation(null)
                 }}
                 shouldExist
                 label="Folder"
-                disabled={isLoading}
+                disabled={isLoading || isBusy}
                 leftIcon={<BiFolder className="text-[--indigo]" />}
                 error={!isAbsolute ? "Must be an absolute path" : ""}
             />
 
-            {pendingConfirmation && <p className="text-sm text-orange-500 dark:text-orange-200">
-                {pendingConfirmation.reassignedFileCount} of {pendingConfirmation.fileCount} files in this folder are matched
-                to {pendingConfirmation.otherMediaCount} other {pendingConfirmation.otherMediaCount === 1 ? "entry" : "entries"} and will
+            {confirmation?.outsideLibrary && <p className="text-sm text-red-500 dark:text-red-300">
+                This folder is not in your library folders. Seanime will scan and watch it, and serve files in it
+                to any client that can access this server. Only continue if you trust its content.
+            </p>}
+
+            {!!confirmation?.reassignedFileCount && <p className="text-sm text-orange-500 dark:text-orange-200">
+                {confirmation.reassignedFileCount} of {confirmation.fileCount} files in this folder are matched
+                to {confirmation.otherMediaCount} other {confirmation.otherMediaCount === 1 ? "entry" : "entries"} and will
                 be moved to this one. Make sure this is the folder of this season only.
             </p>}
 
@@ -104,12 +112,12 @@ function Content({ entry, onClose }: { entry: Anime_Entry, onClose: () => void }
                         Cancel
                     </Button>
                     <Button
-                        intent={pendingConfirmation ? "warning" : "white"}
-                        onClick={() => save(!!pendingConfirmation)}
+                        intent={confirmation ? "warning" : "white"}
+                        onClick={() => save(!!confirmation)}
                         disabled={!path || !isAbsolute || isBusy}
                         loading={isSaving}
                     >
-                        {pendingConfirmation ? "Move files here" : "Save"}
+                        {!confirmation ? "Save" : confirmation.reassignedFileCount ? "Move files here" : "Confirm & save"}
                     </Button>
                 </div>
             </div>

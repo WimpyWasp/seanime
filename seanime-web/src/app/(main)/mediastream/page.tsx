@@ -108,6 +108,8 @@ function MediastreamPage() {
     const [playbackError, setPlaybackError] = React.useState<string | null>(null)
     // Incremented by a retry, the refetched media container can be equal to the previous one and would not trigger the effect
     const [retryCount, setRetryCount] = React.useState(0)
+    // True while a retry refetches the media container, the previous stream url must not be loaded meanwhile
+    const [isRetrying, setIsRetrying] = React.useState(false)
 
     // HMAC tokens for browser-fetched media URLs
     const [subsToken, setSubsToken] = React.useState("")
@@ -144,11 +146,13 @@ function MediastreamPage() {
         clientId: clientId,
     }, !!mediastreamSettings && !mediastreamSettingsLoading && !!filePath)
 
-    const { mutate: shutdownTranscode } = useMediastreamShutdownTranscodeStream()
+    const { mutateAsync: shutdownTranscodeAsync } = useMediastreamShutdownTranscodeStream()
+    const pendingShutdownRef = React.useRef<Promise<unknown> | null>(null)
 
     // handle stream url change
     const changeUrl = React.useCallback((newUrl: string | null, forFilePath?: string) => {
-        if (prevUrlRef.current !== newUrl) {
+        // Only a new stream clears the error, resetting the url must keep it visible
+        if (newUrl && prevUrlRef.current !== newUrl) {
             setPlaybackError(null)
         }
         setUrl(newUrl)
@@ -161,13 +165,25 @@ function MediastreamPage() {
     // The stream url belongs to the file it was requested for.
     // Selecting an episode changes the file path before the new container is requested, ignore the url
     // until then so the player does not load the previous episode.
-    const activeUrl = (!!url && urlFilePath === filePath) ? url : null
+    // After an error, wait for a retry to fetch a new container.
+    const activeUrl = (!!url && urlFilePath === filePath && !playbackError && !isRetrying) ? url : null
     const activeUrlRef = React.useRef(activeUrl)
-    activeUrlRef.current = activeUrl
+    const streamTypeRef = React.useRef(mediaContainer?.streamType)
+    React.useLayoutEffect(() => {
+        activeUrlRef.current = activeUrl
+        streamTypeRef.current = mediaContainer?.streamType
+    }, [activeUrl, mediaContainer?.streamType])
+
+    // Switching episodes can load the same transcode master URL, forget any previous error
+    React.useEffect(() => {
+        prevUrlRef.current = undefined
+        setPlaybackError(null)
+        setIsRetrying(false)
+    }, [filePath])
 
     // process media container
     React.useEffect(() => {
-        if (isMediaContainerPending || !mediaContainer) {
+        if (isMediaContainerPending || isMediaContainerError || !mediaContainer) {
             changeUrl(null)
             return
         }
@@ -217,7 +233,7 @@ function MediastreamPage() {
             changeUrl(null)
         }
 
-    }, [mediaContainer, isMediaContainerPending, mediastreamSettings, isCodecSupported, directToken, retryCount])
+    }, [mediaContainer, isMediaContainerPending, isMediaContainerError, mediastreamSettings, isCodecSupported, directToken, transcodeToken, filePath, retryCount])
 
 
     // handle fatal errors
@@ -226,18 +242,33 @@ function MediastreamPage() {
         const message = describePlayerError(error)
         reportClientError("mediastream-player", message, typeof error === "string" ? "" : describeClientError(error).detail)
         if (mediaContainer?.streamType === "transcode") {
-            shutdownTranscode()
+            const p = shutdownTranscodeAsync().catch(() => {})
+            pendingShutdownRef.current = p
+            p.finally(() => {
+                if (pendingShutdownRef.current === p) pendingShutdownRef.current = null
+            })
         }
         changeUrl(null) // reset url
         setPlaybackError(`Browser player error: ${message}`)
         toast.error("Playback error occurred")
-    }, [mediaContainer?.streamType])
+    }, [mediaContainer?.streamType, shutdownTranscodeAsync])
 
-    const retryPlayback = () => {
+    const retryPlayback = async () => {
         // The url can be the same after a retry, forget it so the player loads it again
         prevUrlRef.current = undefined
+        changeUrl(null)
         setPlaybackError(null)
-        refetchMediaContainer().finally(() => setRetryCount(c => c + 1))
+        setIsRetrying(true)
+        try {
+            if (pendingShutdownRef.current) {
+                await pendingShutdownRef.current
+            }
+            await refetchMediaContainer()
+        }
+        finally {
+            setIsRetrying(false)
+            setRetryCount(c => c + 1)
+        }
     }
 
 
@@ -245,13 +276,15 @@ function MediastreamPage() {
     useWebsocketMessageListener<string | null>({
         type: WSEvents.MEDIASTREAM_SHUTDOWN_STREAM,
         onMessage: msg => {
-            if (msg) toast.error(msg)
             log.warning("Shutdown stream event received")
+            // A transcode stream was stopped (no message), that does not concern a direct play stream
+            if (!msg && streamTypeRef.current === "direct") return
+            if (msg) toast.error(msg)
             // Switching episodes stops the stream of the previous episode, that is expected
-            const wasPlaying = !!activeUrlRef.current
+            if (!activeUrlRef.current) return
             changeUrl(null)
             // Without this, the player keeps showing the loading state for a stream that no longer exists
-            if (wasPlaying) setPlaybackError(`The server stopped the stream${msg ? `: ${msg}` : "."} It can be stopped when another stream starts.`)
+            setPlaybackError(`The server stopped the stream${msg ? `: ${msg}` : "."} It can be stopped when another stream starts.`)
         },
     })
 

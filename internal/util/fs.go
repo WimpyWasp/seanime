@@ -50,6 +50,17 @@ func IsValidVideoExtension(ext string) bool {
 	return exists
 }
 
+// CanonicalPath cleans path and resolves symlinks.
+// Note: Go >=1.23 EvalSymlinks does not expand Windows mount-point junctions by default.
+// It returns the cleaned path when the path cannot be resolved, e.g. when it does not exist.
+func CanonicalPath(path string) string {
+	path = filepath.Clean(path)
+	if resolved, err := filepath.EvalSymlinks(path); err == nil {
+		return resolved
+	}
+	return path
+}
+
 func IsSubdirectory(parent, child string) bool {
 	parentPath, err := normalizeComparablePath(parent)
 	if err != nil {

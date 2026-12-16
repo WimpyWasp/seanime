@@ -32,15 +32,15 @@ func (db *Database) GetAnimeFolderPin(mediaId int) (*models.AnimeFolderPin, erro
 // SaveAnimeFolderPin stores the pin of a media.
 // A folder belongs to one media only, so a previous pin on the same folder is removed.
 func (db *Database) SaveAnimeFolderPin(mediaId int, path string) (*models.AnimeFolderPin, error) {
-	existing, err := db.GetAnimeFolderPins()
-	if err != nil {
-		return nil, err
-	}
-
+	canonicalPath := util.CanonicalPath(path)
 	pin := &models.AnimeFolderPin{MediaId: mediaId, Path: path}
-	err = db.gormdb.Transaction(func(tx *gorm.DB) error {
+	err := db.Gorm().Transaction(func(tx *gorm.DB) error {
+		var existing []*models.AnimeFolderPin
+		if err := tx.Find(&existing).Error; err != nil {
+			return err
+		}
 		for _, other := range existing {
-			if other.MediaId == mediaId || util.IsSameDir(other.Path, path) {
+			if other.MediaId == mediaId || util.IsSameDir(util.CanonicalPath(other.Path), canonicalPath) {
 				if err := tx.Delete(&models.AnimeFolderPin{}, other.ID).Error; err != nil {
 					return err
 				}
@@ -56,5 +56,5 @@ func (db *Database) SaveAnimeFolderPin(mediaId int, path string) (*models.AnimeF
 
 // DeleteAnimeFolderPin removes the pin of a media.
 func (db *Database) DeleteAnimeFolderPin(mediaId int) error {
-	return db.gormdb.Where("media_id = ?", mediaId).Delete(&models.AnimeFolderPin{}).Error
+	return db.Gorm().Where("media_id = ?", mediaId).Delete(&models.AnimeFolderPin{}).Error
 }

@@ -1,9 +1,14 @@
-import { buildSeaQuery } from "@/api/client/requests"
+import { getServerBaseUrl } from "@/api/client/server-url"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import { SERVER_AUTH_TOKEN_STORAGE_KEY } from "@/app/(main)/_atoms/server-status.atoms"
+import { getClientId, getClientIdProof } from "@/lib/server/client-id"
+import { __clientPlatform__ } from "@/types/constants"
 
 // The same error is reported once per window, a broken player can fire the same error many times per second.
 const DEDUPE_WINDOW_MS = 10_000
+const MAX_RECENTLY_REPORTED = 200
+// The server keeps 4096 bytes of the detail
+const MAX_DETAIL_LENGTH = 4096
 const recentlyReported = new Map<string, number>()
 
 function getStoredServerAuthToken(): string | undefined {
@@ -37,30 +42,64 @@ export function describeClientError(error: unknown): { message: string, detail: 
 }
 
 /**
+ * Hides secrets passed in query strings, e.g. stream URLs with "token=...".
+ */
+export function redactClientErrorText(text: string): string {
+    return text.replace(/([?&](?:token|password|apikey|api_key|key|auth|secret|proof)=)[^&\s"']*/gi, "$1[redacted]")
+}
+
+function shouldReport(key: string, now: number): boolean {
+    const last = recentlyReported.get(key)
+    if (last && now - last < DEDUPE_WINDOW_MS) return false
+
+    for (const [k, time] of recentlyReported) {
+        if (now - time >= DEDUPE_WINDOW_MS) recentlyReported.delete(k)
+    }
+    if (recentlyReported.size >= MAX_RECENTLY_REPORTED) {
+        // Maps iterate in insertion order, the first key is the oldest
+        const oldest = recentlyReported.keys().next().value
+        if (oldest !== undefined) recentlyReported.delete(oldest)
+    }
+    recentlyReported.set(key, now)
+    return true
+}
+
+/**
  * Writes the error to the server log, prefixed with "client".
  * Never throws: reporting must not cause new errors.
+ * It does not go through buildSeaQuery, so that a failed report never triggers the auth redirect.
  */
 export function reportClientError(source: string, message: string, detail?: string) {
     if (typeof window === "undefined") return
+    if (window.location.pathname.startsWith("/public/auth")) return
 
-    const key = `${source}|${message}`
-    const now = Date.now()
-    const last = recentlyReported.get(key)
-    if (last && now - last < DEDUPE_WINDOW_MS) return
-    recentlyReported.set(key, now)
+    if (!shouldReport(`${source}|${message}`, Date.now())) return
 
-    buildSeaQuery<boolean>({
-        endpoint: API_ENDPOINTS.CLIENT_ERROR.ReportClientError.endpoint,
-        method: "POST",
-        data: {
-            source,
-            message,
-            detail: detail ?? "",
-            url: window.location.pathname + window.location.search,
-        },
-        password: getStoredServerAuthToken(),
-    }).catch(() => {
-    })
+    try {
+        const headers: Record<string, string> = { "Content-Type": "application/json" }
+        const token = getStoredServerAuthToken()
+        if (token) headers["X-Seanime-Token"] = token
+        const clientId = getClientId()
+        const clientIdProof = getClientIdProof()
+        if (clientId) headers["X-Seanime-Client-Id"] = clientId
+        if (clientIdProof) headers["X-Seanime-Client-Id-Proof"] = clientIdProof
+        if (__clientPlatform__) headers["X-Seanime-Client-Platform"] = __clientPlatform__
+
+        fetch(getServerBaseUrl() + API_ENDPOINTS.CLIENT_ERROR.ReportClientError.endpoint, {
+            method: "POST",
+            credentials: "include",
+            headers,
+            body: JSON.stringify({
+                source,
+                message: redactClientErrorText(message),
+                detail: redactClientErrorText(detail ?? "").slice(0, MAX_DETAIL_LENGTH),
+                url: window.location.pathname,
+            }),
+        }).catch(() => {
+        })
+    }
+    catch {
+    }
 }
 
 let globalHandlersInstalled = false

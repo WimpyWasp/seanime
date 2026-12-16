@@ -229,8 +229,7 @@ func (h *Handler) HandleMediastreamFile(c echo.Context) error {
 	client := "1"
 	fp := c.QueryParam("path")
 	fp = util.ResolvePhysicalPath(fp)
-	libraryPaths := h.App.Settings.GetLibrary().GetLibraryPaths()
-	return h.App.MediastreamRepository.ServeEchoFile(c, fp, client, libraryPaths)
+	return h.App.MediastreamRepository.ServeEchoFile(c, fp, client, h.App.AllowedMediaRoots())
 }
 
 // HandleMediastreamLocalSubtitles
@@ -259,10 +258,9 @@ func (h *Handler) HandleMediastreamLocalSubtitles(c echo.Context) error {
 		return err
 	}
 
-	libraryPaths := h.App.Settings.GetLibrary().GetLibraryPaths()
 	inLibrary := false
-	for _, libraryPath := range libraryPaths {
-		if util.IsFileUnderDir(fp, libraryPath) {
+	for _, root := range h.App.AllowedMediaRoots() {
+		if util.IsFileUnderDir(fp, root) {
 			inLibrary = true
 			break
 		}

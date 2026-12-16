@@ -327,7 +327,7 @@ export const API_ENDPOINTS = {
          *  @description
          *  Route pins a folder to a media, so that all of its video files belong to this media.
          *  The files are matched at once and on every later scan, without title matching.
-         *  If files in the folder belong to other media and 'confirm' is false, nothing changes and 'applied' is false.
+         *  If files in the folder belong to other media or the folder is outside the library and 'confirm' is false, nothing changes and 'applied' is false.
          */
         SetAnimeEntryFolderPin: {
             key: "ANIME-FOLDER-PIN-set-anime-entry-folder-pin",
